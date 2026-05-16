@@ -166,6 +166,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    container_name: cursorproxy-redis
     restart: unless-stopped
     command: redis-server --loglevel warning --save 60 1 --save 300 10
     volumes:
@@ -184,11 +185,12 @@ services:
         max-file: "3"
 
   redis-exporter:
-    image: oliver006/redis_exporter:v1.66.0-alpine
+    image: oliver006/redis_exporter:latest
+    pull_policy: always
     container_name: redis-exporter
     restart: unless-stopped
     environment:
-      REDIS_ADDR: "redis://redis:6379"
+      REDIS_ADDR: "redis://cursorproxy-redis:6379"
     expose:
       - "9121"
     depends_on:
@@ -389,13 +391,14 @@ services:
     logging:
       driver: loki
       options:
-        loki-url: "http://127.0.0.1:3100/loki/api/v1/push"
+        loki-url: "http://loki:3100/loki/api/v1/push"
         loki-external-labels: "container=cursorproxy"
         max-size: "10m"
         max-file: "3"
 
   redis:
     image: redis:7-alpine
+    container_name: cursorproxy-redis
     restart: unless-stopped
     command: redis-server --loglevel warning --save 60 1 --save 300 10
     volumes:
@@ -419,7 +422,7 @@ services:
     container_name: redis-exporter
     restart: unless-stopped
     environment:
-      REDIS_ADDR: "redis://redis:6379"
+      REDIS_ADDR: "redis://cursorproxy-redis:6379"
     expose:
       - "9121"
     depends_on:
