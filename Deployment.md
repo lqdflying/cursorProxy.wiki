@@ -212,6 +212,9 @@ volumes:
   redis_data:
 ```
 
+> [!IMPORTANT]
+> **Match `REDIS_URL` to the container name.** The `redis` service uses `container_name: cursorproxy-redis`, so set `REDIS_URL` in `.env` to `redis://cursorproxy-redis:6379` — not `redis://redis:6379`. Docker's internal DNS resolves container names, not service names, when a custom `container_name` is set.
+
 ```bash
 docker compose up -d --remove-orphans
 
@@ -467,6 +470,9 @@ volumes:
   redis_data:
   loki_data:
 ```
+
+> [!IMPORTANT]
+> **Match `REDIS_URL` to the container name.** The `redis` service uses `container_name: cursorproxy-redis`, so set `REDIS_URL` in `.env` to `redis://cursorproxy-redis:6379` — not `redis://redis:6379`. Docker's internal DNS resolves container names, not service names, when a custom `container_name` is set.
 
 Start and verify Loki is ready:
 
