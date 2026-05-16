@@ -386,13 +386,17 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+      loki:
+        condition: service_healthy
     networks:
       - 1panel-network
     logging:
       driver: loki
       options:
-        loki-url: "http://loki:3100/loki/api/v1/push"
+        loki-url: "http://127.0.0.1:3100/loki/api/v1/push"
         loki-external-labels: "container=cursorproxy"
+        loki-retries: "5"
+        loki-batch-wait: "1s"
         max-size: "10m"
         max-file: "3"
 
@@ -437,7 +441,7 @@ services:
         max-file: "3"
 
   loki:
-    image: grafana/loki:latest
+    image: grafana/loki:3.0.0
     pull_policy: always
     restart: unless-stopped
     ports:
@@ -446,6 +450,12 @@ services:
       - ./loki-config.yaml:/etc/loki/local-config.yaml
       - loki_data:/loki
     command: -config.file=/etc/loki/local-config.yaml
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3100/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     networks:
       - 1panel-network
 
