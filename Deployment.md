@@ -321,9 +321,12 @@ Transformations tab → Add transformation → **Rename fields by regex**:
 | Match | `C` |
 | Replace | `Total` |
 
-#### Loki Log Integration
+#### Loki Log Integration (Alternative)
 
-Loki aggregates Docker container logs and makes them queryable in Grafana. This is the recommended way to inspect cursorproxy logs in production.
+> [!NOTE]
+> **Axiom SaaS is the recommended log solution.** See the [Axiom section](#axiom-saas-log-integration-recommended) below for a simpler setup with no local storage management. Loki remains a viable option if you prefer fully self-hosted logging.
+
+Loki aggregates Docker container logs and makes them queryable in Grafana.
 
 ##### Install Loki Docker Driver
 
@@ -510,6 +513,179 @@ sleep 20 && curl http://127.0.0.1:3100/ready
 > Filter by time range in the top-right date picker to narrow down logs. To view raw log lines with their metadata, toggle **Table** view in the panel.
 
 The Docker image is automatically built and pushed to [hub.docker.com/r/lqdflying/cursorproxy](https://hub.docker.com/r/lqdflying/cursorproxy) on every commit via GitHub Actions (`linux/amd64` + `linux/arm64`).
+
+#### Axiom SaaS Log Integration (Recommended)
+
+[Axiom](https://axiom.co) is a managed log SaaS that eliminates local log storage and retention headaches. Unlike Loki (which requires you to run, maintain, and provision disk for a separate container), Axiom handles ingestion, storage, search, and dashboards in the cloud — with a generous free tier.
+
+**Why Axiom over Loki:**
+
+| Concern | Loki (self-hosted) | Axiom (SaaS) |
+|---------|-------------------|--------------|
+| Storage | You manage disk, retention, compaction | Fully managed cloud storage |
+| Resources | Separate Loki container + disk I/O | Lightweight Vector sidecar only |
+| Search UI | Requires Grafana + LogQL | Built-in web UI with natural language search |
+| Dashboards | Manual Grafana setup | Built-in dashboards and alerts |
+| Retention | Manual config (168h in example above) | Configurable in UI, no disk to fill |
+| Free tier | None (your own infra costs) | Generous free tier |
+
+##### Prerequisites
+
+1. Sign up at **[axiom.co](https://axiom.co)** (free tier is fine).
+2. In the Axiom dashboard, go to **Settings → API Tokens** and create an API token with **Ingest** permission.
+3. Go to **Datasets** and create a dataset (e.g. `cursorproxy`).
+
+##### vector.env
+
+Create alongside your `docker-compose.yml`:
+
+```bash
+AXIOM_TOKEN=xapt-your-api-token-here
+AXIOM_DATASET=cursorproxy
+```
+
+##### vector/vector.yaml
+
+```yaml
+sources:
+  docker_logs:
+    type: docker_logs
+    include_labels:
+      - "axiom.enable=true"
+
+transforms:
+  parse_json_message:
+    type: remap
+    inputs: ["docker_logs"]
+    source: |
+      structured, err = parse_json(.message)
+      if err == null {
+        . = merge!(., structured)
+        del(.message)
+      }
+      del(.label)
+      del(.container_created_at)
+      del(.container_id)
+      del(.host)
+      del(.hostname)
+      del(.source_type)
+      del(.image)
+
+sinks:
+  axiom:
+    type: axiom
+    inputs: ["parse_json_message"]
+    token: "${AXIOM_TOKEN}"
+    dataset: "${AXIOM_DATASET}"
+```
+
+The `parse_json_message` transform unwraps JSON-logged messages (like cursorproxy's structured logs) into top-level fields for easier querying in Axiom, and strips noisy Docker metadata fields.
+
+##### Updated docker-compose.yml (1Panel + Axiom)
+
+Replace the `logging` driver on `cursorproxy` with the `axiom.enable=true` label, and add the `vector` sidecar:
+
+```yaml
+services:
+  cursorproxy:
+    image: lqdflying/cursorproxy:latest
+    pull_policy: always
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - 1panel-network
+    labels:
+      - "axiom.enable=true"
+
+  redis:
+    image: redis:7-alpine
+    container_name: cursorproxy-redis
+    restart: unless-stopped
+    command: redis-server --loglevel warning --save 60 1 --save 300 10
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - 1panel-network
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  redis-exporter:
+    image: oliver006/redis_exporter:latest
+    pull_policy: always
+    container_name: redis-exporter
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: "redis://cursorproxy-redis:6379"
+    expose:
+      - "9121"
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - 1panel-network
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  vector:
+    image: timberio/vector:0.55.0-debian
+    container_name: cursorproxy-vector
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./vector/vector.yaml:/etc/vector/vector.yaml:ro
+    env_file:
+      - vector.env
+    networks:
+      - 1panel-network
+
+networks:
+  1panel-network:
+    external: true
+
+volumes:
+  redis_data:
+```
+
+> [!IMPORTANT]
+> **Match `REDIS_URL` to the container name.** The `redis` service uses `container_name: cursorproxy-redis`, so set `REDIS_URL` in `.env` to `redis://cursorproxy-redis:6379` — not `redis://redis:6379`. Docker's internal DNS resolves container names, not service names, when a custom `container_name` is set.
+
+##### How it works
+
+1. **Vector** reads Docker container logs via the Docker socket, filtering to containers with the `axiom.enable=true` label.
+2. The `parse_json_message` transform unwraps cursorproxy's structured JSON logs into searchable fields.
+3. Logs are pushed to **Axiom** using the API token and dataset from `vector.env`.
+
+**Add labels to any container** you want to ship logs for — just add `labels: ["axiom.enable=true"]`. Non-JSON containers (like redis) can also be labeled; Vector will ship their plain-text logs as-is.
+
+##### Searching logs in Axiom
+
+1. Open your Axiom dashboard at **[app.axiom.co](https://app.axiom.co)**.
+2. Select your dataset (e.g. `cursorproxy`).
+3. Use the built-in search bar — Axiom supports a natural-language query syntax:
+   - `error` — find all log lines containing "error"
+   - `level:error` — filter by log level
+   - `method:POST AND path:/v1/*` — filter by structured fields (unwrapped by the transform)
+4. Save common queries as **Monitors** for alerting, or pin them to **Dashboards**.
+
+> [!TIP]
+> Axiom's **APL (Axiom Processing Language)** is similar to a SQL `WHERE` clause. For example: `['@timestamp'] >= now() - 1h | where level == 'error' | summarize count() by bin_auto(_time)`. Use it in dashboards for time-series charts of error rates, request counts, etc.
 
 ### Option C — EdgeOne Pages
 
