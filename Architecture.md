@@ -4,7 +4,7 @@
 
 ### Request / response flow
 
-Single base URL **`/v1`**: each chat request carries a **`model`** (for example `claude-sonnet-4-6`). The proxy validates **`CURSORPROXY_API_KEY`**, maps the model name to the correct provider (DeepSeek / Kimi / MiniMax / Azure OpenAI / Azure Anthropic), strips the `cursorproxy/` prefix, merges cached provider-specific reasoning into assistant messages, **converts images to text descriptions** (for DeepSeek and MiniMax), and calls the upstream with **`DEEPSEEK_API_KEY` / `KIMI_API_KEY` / `MINIMAX_API_KEY` / `AZURE_FOUNDRY_API_KEY`** from the environment (never from Cursor).
+Single base URL **`/v1`**: each chat request carries a **`model`** (for example `claude-sonnet-4-6`). The proxy validates **`CURSORPROXY_API_KEY`**, maps the model name to the correct provider (DeepSeek / Kimi / MiniMax / MiMo / Azure OpenAI / Azure Anthropic), strips the `cursorproxy/` prefix, merges cached provider-specific reasoning into assistant messages, **converts images to text descriptions** when the target model lacks native vision (DeepSeek, MiniMax, and text-only MiMo variants), and calls the upstream with **`DEEPSEEK_API_KEY` / `KIMI_API_KEY` / `MINIMAX_API_KEY` / `MIMO_API_KEY` / `AZURE_FOUNDRY_API_KEY`** from the environment (never from Cursor).
 
 ```mermaid
 flowchart TB
@@ -40,7 +40,7 @@ flowchart TB
 
 **Turn N:** Cursor sends the proxy secret and model. The proxy checks the client, resolves the host from the model string, injects prior-turn reasoning from KV when present, forwards with the server-side provider key, then strips the provider's reasoning field from the response and writes it to KV. For streaming responses, reasoning is also snapshotted during the stream so very fast follow-up requests can still recover it.
 
-**Turn N+1:** The proxy reads KV and injects stored reasoning into the right assistant slots before calling the provider again. DeepSeek and Kimi use `reasoning_content`; MiniMax requests are sent with `reasoning_split: true` and use `reasoning_details`. If a follow-up arrives while the previous turn is still finishing, the proxy briefly retries cache reads before treating the reasoning as missing.
+**Turn N+1:** The proxy reads KV and injects stored reasoning into the right assistant slots before calling the provider again. DeepSeek, Kimi, and MiMo use `reasoning_content`; MiniMax requests are sent with `reasoning_split: true` and use `reasoning_details`. MiMo requests always include `thinking: { type: "enabled" }` from the proxy. If a follow-up arrives while the previous turn is still finishing, the proxy briefly retries cache reads before treating the reasoning as missing. A successful re-inject logs `[cursorProxy:proxy] INJECT_SUMMARY` with `hits: ≥1` in production; `INJECT_RECOVERED` means a retry won after an initial KV miss, not a normal cache hit.
 
 > [!NOTE]
 > MiniMax can embed thinking as `<think>` tags in `content` by default. The proxy forces split reasoning so thinking is returned as `reasoning_details`, hidden from Cursor, cached, and injected on the next turn. Images in MiniMax chat messages are converted to text descriptions just like DeepSeek.
@@ -96,7 +96,7 @@ flowchart TB
 - **Vision descriptions are cached by image hash** in KV (default TTL: 2 h, controlled by `KV_TTL_SECONDS`) — pasting the same screenshot twice only calls the vision API once.
 - Built on the [Vercel Edge Runtime](https://vercel.com/docs/functions/edge-functions) — no cold-start penalty (Vercel deployment).
 - On **EdgeOne Pages**, edge functions run on 3200+ global edge nodes via EdgeOne's distributed infrastructure, with built-in KV storage at the edge.
-- **Legacy URL prefixes** (`/deepseek/v1`, `/kimi/v1`, `/minimax/v1`) still work if you prefer a fixed provider per base URL; they do **not** bypass `CURSORPROXY_API_KEY` when it is configured.
+- **Legacy URL prefixes** (`/deepseek/v1`, `/kimi/v1`, `/minimax/v1`, `/mimo/v1`) still work if you prefer a fixed provider per base URL; they do **not** bypass `CURSORPROXY_API_KEY` when it is configured.
 - **Reasoning cache scope** is per `CURSORPROXY_API_KEY` client secret when that env var is set; otherwise all clients share the `anon` cache bucket (fine for solo local dev only).
 
 ## Files
@@ -126,12 +126,13 @@ server.js                       Node.js HTTP adapter (Docker / self-hosted)
 Dockerfile                      Docker image definition
 .github/workflows/docker.yml    CI — build & push to DockerHub on every commit
 vercel.json                     Vercel path rewrites
-edge-functions/                 EdgeOne Pages edge functions (file-based routing)
-  _shared/proxy.js              Shared setup utility (process.env shim, URL rewriting)
+cloud-functions/                EdgeOne Pages Cloud Functions (file-based routing)
+  shared/proxy.js               Shared setup utility (process.env shim, URL rewriting, KV warmup)
   v1/[[default]].js             Unified /v1/* handler (model-based routing)
   deepseek/v1/[[default]].js    Legacy /deepseek/v1/* handler
   kimi/v1/[[default]].js        Legacy /kimi/v1/* handler
   minimax/v1/[[default]].js     Legacy /minimax/v1/* handler
+  mimo/v1/[[default]].js        Legacy /mimo/v1/* handler
   azure-openai/v1/[[default]].js     Legacy /azure-openai/v1/* handler
   azure-anthropic/v1/[[default]].js  Legacy /azure-anthropic/v1/* handler
 package.json                    Package descriptor

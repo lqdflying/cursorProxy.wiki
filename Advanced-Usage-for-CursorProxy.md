@@ -6,7 +6,7 @@ While cursorProxy is designed primarily for **Cursor IDE**, its OpenAI-compatibl
 
 ## OAI VSCode Plugin
 
-The [OAI VSCode Plugin](https://marketplace.visualstudio.com/items?itemName=oaicopilot.oaicopilot) (OAI Copilot) is an alternative AI assistant for VS Code that connects to any OpenAI-compatible API endpoint. You can point it at your cursorProxy instance to use DeepSeek, Kimi, and MiniMax models directly inside VS Code.
+The [OAI VSCode Plugin](https://marketplace.visualstudio.com/items?itemName=oaicopilot.oaicopilot) (OAI Copilot) is an alternative AI assistant for VS Code that connects to any OpenAI-compatible API endpoint. You can point it at your cursorProxy instance to use DeepSeek, Kimi, MiniMax, and MiMo models directly inside VS Code.
 
 ### Configuration
 
@@ -52,11 +52,13 @@ Add the following to your VS Code `settings.json`:
 | `deepseek-v4-pro` | DeepSeek | 1,048,576 tokens | ✅ (via proxy vision bridge) | High-effort reasoning |
 | `kimi-k2.6` | Moonshot/Kimi | 262,144 tokens | ✅ (native) | — |
 | `minimax-m2.7` | MiniMax | 196,608 tokens | ✅ (via proxy vision bridge) | — |
+| `mimo-v2.5-pro` | Xiaomi MiMo | (see upstream docs) | ✅ (via proxy vision bridge) | Thinking enabled by proxy |
+| `mimo-v2.5` | Xiaomi MiMo | (see upstream docs) | ✅ (native multimodal) | Thinking enabled by proxy |
 
 ### How It Works
 
 1. **OAI Plugin** sends requests to `https://<your-host>/v1` with the model ID and your API key
-2. **cursorProxy** routes the request to the correct upstream provider based on the model name (`deepseek*`, `kimi*`, `minimax*`, `claude*`, `gpt-*`)
+2. **cursorProxy** routes the request to the correct upstream provider based on the model name (`deepseek*`, `kimi*`, `minimax*`, `mimo*`, `claude*`, `gpt-*`)
 3. **Reasoning caching** and **vision bridging** work exactly as they do for Cursor — no difference in behavior
 4. The proxy strips provider-specific reasoning fields before returning the response to the OAI plugin
 

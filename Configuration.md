@@ -10,6 +10,7 @@
 | `DEEPSEEK_REASONING_EFFORT` | No | DeepSeek thinking effort. Default: `high`. Also accepts `max`. |
 | `KIMI_API_KEY` | Yes, when routing to Kimi | Upstream Kimi API key. For Azure Foundry Kimi routed through the `kimi` provider, set this to the Azure Foundry key |
 | `MINIMAX_API_KEY` | Yes, when routing to MiniMax | Upstream MiniMax API key |
+| `MIMO_API_KEY` | Yes, when routing to MiMo | Upstream Xiaomi MiMo API key ([platform.xiaomimimo.com](https://platform.xiaomimimo.com)) |
 | `AZURE_FOUNDRY_API_KEY` | Yes, when routing to Azure Foundry | Upstream Azure Foundry API key (used as `api-key` for OpenAI, `x-api-key` for Anthropic) |
 | `AZURE_FOUNDRY_RESOURCE` | Yes, when routing to Azure Foundry | Azure Foundry resource name (e.g. `your-foundry-resource`) |
 | `AZURE_OPENAI_API_VERSION` | No | Azure OpenAI Responses API version (YYYY-MM-DD format). Default: `2025-04-01-preview`. |
@@ -27,6 +28,7 @@
 | `UPSTREAM_DEEPSEEK` | No | Override DeepSeek upstream base URL. Default: `https://api.deepseek.com`. |
 | `UPSTREAM_KIMI` | No | Override Kimi upstream base URL. Default: `https://api.moonshot.ai`. For current-code Azure Foundry Kimi, set `https://<resource>.services.ai.azure.com/openai` (without trailing `/v1/`) because the proxy appends `/v1/<path>` itself. |
 | `UPSTREAM_MINIMAX` | No | Override MiniMax upstream base URL. Default: `https://api.minimax.io`. |
+| `UPSTREAM_MIMO` | No | Override MiMo upstream base URL. Default: `https://api.xiaomimimo.com`. Token Plan: `https://token-plan-cn.xiaomimimo.com`. |
 | `VISION_API_PROVIDER` | No | Vision backend: `minimax_vl` (uses `MINIMAX_API_KEY`) or `openai` (requires `VISION_API_KEY`). Default: `minimax_vl`. |
 | `VISION_API_URL` | No | Override vision API endpoint. Default: `https://api.minimax.io/v1/coding_plan/vlm`. |
 | `VISION_MODEL` | No | Vision model name. Default: `MiniMax-VL-01` (or `gpt-4o-mini` for OpenAI). |
@@ -42,13 +44,16 @@
 | `PRESTREAM_BUDGET_MS` | No | **Vercel only.** If reasoning-injection + vision conversion take longer than this, return a clean `504 prestream_timeout` instead of being killed by the platform at ~25 s. Default: `22000`. Ignored on Docker. |
 | `SHUTDOWN_GRACE_MS` | No | Docker only. After `SIGTERM`/`SIGINT`, drain in-flight requests up to this many ms before forcing exit. Default: `25000`. |
 
+> [!NOTE]
+> **`UPSTREAM_*` and the `Host` header.** Each `UPSTREAM_<provider>` value is the upstream **base URL**. Before forwarding, the proxy sets `Host` to that URL’s hostname (then falls back to the static `host` in `PROVIDERS`, then the request URL). Example: `UPSTREAM_MIMO=https://token-plan-cn.xiaomimimo.com` sends `Host: token-plan-cn.xiaomimimo.com`, not `api.xiaomimimo.com`. Azure Foundry Kimi is the exception: `Host` comes from the fully resolved request URL.
+
 > [!IMPORTANT]
 > `VISION_API_KEY` is **only required when using OpenAI Vision**. If you use the default `minimax_vl` provider, the proxy automatically reuses your `MINIMAX_API_KEY` — no extra key needed.
 
 > [!WARNING]
 > If **none** of `REDIS_URL`, `KV_URL`+`KV_TOKEN`, or an EdgeOne Pages KV binding are set, the proxy still runs but **all KV-backed features are disabled**:
 >
-> - Multi-turn reasoning will fail on DeepSeek / Kimi / split-reasoning MiniMax (provider returns 400 demanding `reasoning_content`).
+> - Multi-turn reasoning will fail on DeepSeek / Kimi / MiMo / split-reasoning MiniMax (provider returns 400 demanding `reasoning_content`).
 > - Azure OpenAI `previous_response_id` chaining falls back to stateless mode (every turn resends the full conversation; reasoning-token costs go up substantially).
 > - Claude adaptive thinking is regenerated from scratch every turn.
 > - Vision descriptions are recomputed on every paste of the same screenshot.
@@ -75,7 +80,7 @@ openssl rand -base64 32 | tr -d '\n'
 
 ## Routing
 
-For the unified base URL `https://<host>/v1`, the upstream provider is chosen from the JSON `model` field by bare name pattern (`deepseek…`, `kimi…`, `minimax…` / `MiniMax…`, `claude…`, `gpt-…`, case-insensitive). A `cursorproxy/` prefix (or legacy `azure/`) is automatically stripped before forwarding. Requests without a model default to **DeepSeek** unless you append `?provider=kimi`, `?provider=minimax`, `?provider=azureopenai`, or `?provider=azureanthropic`.
+For the unified base URL `https://<host>/v1`, the upstream provider is chosen from the JSON `model` field by bare name pattern (`deepseek…`, `kimi…`, `minimax…` / `MiniMax…`, `mimo…`, `claude…`, `gpt-…`, case-insensitive). A `cursorproxy/` prefix (or legacy `azure/`) is automatically stripped before forwarding. Requests without a model default to **DeepSeek** unless you append `?provider=kimi`, `?provider=minimax`, `?provider=mimo`, `?provider=azureopenai`, or `?provider=azureanthropic`.
 
 `claude*` models (e.g. `claude-sonnet-4-6`) route to the **Azure Anthropic** endpoint. `gpt-*` and `o*` models (e.g. `gpt-5.5`, `o4-mini`) route to the **Azure OpenAI** endpoint. The `cursorproxy/` prefix is stripped before forwarding — Azure expects only the bare deployment name. For backward compatibility, legacy `azure/` prefixed IDs are also accepted.
 
@@ -84,7 +89,7 @@ For the unified base URL `https://<host>/v1`, the upstream provider is chosen fr
 Example:
 
 ```bash
-CURSORPROXY_MODELS=deepseek-v4-pro,kimi-k2.6,MiniMax-M2.7,claude-sonnet-4-6,gpt-5.5,gpt-general
+CURSORPROXY_MODELS=deepseek-v4-pro,kimi-k2.6,MiniMax-M2.7,mimo-v2.5-pro,claude-sonnet-4-6,gpt-5.5,gpt-general
 ```
 
 ### Azure Foundry Kimi endpoint reminder
@@ -155,8 +160,8 @@ Use **one** OpenAI-compatible base URL. Cursor sends **`CURSORPROXY_API_KEY`** (
 
 | Mode | Base URL | How provider is chosen |
 |---|---|---|
-| **Unified (recommended)** | `https://<your-host>/v1` | From `model`: `deepseek*`, `kimi*`, `minimax*` / `MiniMax*`, `claude*`, `gpt-*`, `o*` |
-| **Legacy path override** | `https://<your-host>/deepseek/v1`, `/kimi/v1`, `/minimax/v1`, `/azure-openai/v1`, `/azure-anthropic/v1` | Upstream provider is fixed by the path segment only. **Authentication is unchanged:** if `CURSORPROXY_API_KEY` is set, Cursor must still send it on every request (legacy URLs do **not** skip the proxy key). |
+| **Unified (recommended)** | `https://<your-host>/v1` | From `model`: `deepseek*`, `kimi*`, `minimax*` / `MiniMax*`, `mimo*`, `claude*`, `gpt-*`, `o*` |
+| **Legacy path override** | `https://<your-host>/deepseek/v1`, `/kimi/v1`, `/minimax/v1`, `/mimo/v1`, `/azure-openai/v1`, `/azure-anthropic/v1` | Upstream provider is fixed by the path segment only. **Authentication is unchanged:** if `CURSORPROXY_API_KEY` is set, Cursor must still send it on every request (legacy URLs do **not** skip the proxy key). |
 
 When `CURSORPROXY_API_KEY` is unset (local dev only), no client secret is required for any path, unified or legacy.
 
@@ -167,7 +172,8 @@ When `CURSORPROXY_API_KEY` is unset (local dev only), no client secret is requir
 | DeepSeek | **`deepseek-v4-pro`**, **`deepseek-v4-flash`** ([official V4 IDs](https://api-docs.deepseek.com/news/news260424)) |
 | Kimi | `kimi-k2.6`, `kimi-k2-thinking` |
 | MiniMax | `MiniMax-M2.7`, `MiniMax-M2.5` |
-|| Azure Foundry (OpenAI) | `gpt-5.5`, `gpt-5.3-codex`, `o4-mini` (any `gpt-*` or `o*` model), or the alias `gpt-general` |
+| MiMo (Xiaomi) | `mimo-v2.5-pro`, `mimo-v2.5`, `mimo-v2-flash`, `mimo-v2-omni` ([model list](https://platform.xiaomimimo.com/docs/en-US/quick-start/model)) |
+| Azure Foundry (OpenAI) | `gpt-5.5`, `gpt-5.3-codex`, `o4-mini` (any `gpt-*` or `o*` model), or the alias `gpt-general` |
 || Azure Foundry (Claude) | `claude-sonnet-4-6`, `claude-opus-4-7`, `claude-haiku-4-5` |
 
 In Cursor → **Settings → Models → Add Custom Model**:
@@ -176,9 +182,21 @@ In Cursor → **Settings → Models → Add Custom Model**:
 |---|---|
 | Base URL | `https://<your-host>/v1` |
 | API Key | Your **`CURSORPROXY_API_KEY`** value |
-| Model | e.g. **`deepseek-v4-pro`** or `kimi-k2.6` |
+| Model | e.g. **`deepseek-v4-pro`** or `mimo-v2.5-pro` |
 
 **Auth:** Send the proxy secret as `Authorization: Bearer <CURSORPROXY_API_KEY>` (Cursor's default) or as the `x-api-key` header.
+
+### MiMo (Xiaomi) behavior
+
+- **Standard API vs Token Plan:** Both use the same provider (`mimo`), the same env var **`MIMO_API_KEY`** (sent upstream as `Authorization: Bearer …`), and the same OpenAI-compatible `/v1/chat/completions` path. The only difference is the upstream **base URL**:
+  - **Standard (default):** leave `UPSTREAM_MIMO` unset → `https://api.xiaomimimo.com`.
+  - **Token Plan:** set `UPSTREAM_MIMO=https://token-plan-cn.xiaomimimo.com` (use the key Xiaomi issued for that product).
+  - One deployment picks **one** base URL. To serve both endpoints at once, run two proxy instances with different `.env` files.
+- **Thinking:** The proxy injects `thinking: { type: "enabled" }` on every MiMo request so `reasoning_content` is returned and cached for multi-turn reuse (same pattern as DeepSeek).
+- **Vision:** `mimo-v2.5` and `mimo-v2-omni` accept `image_url` / audio / video natively — images are forwarded as-is. Text-only models (`mimo-v2.5-pro`, `mimo-v2-pro`, `mimo-v2-flash`, TTS variants) use the vision bridge via `requiresVisionBridge()` (images converted to text via MiniMax VL-01 by default). See `doc/vision-bridge.md` in the repo for the full routing diagram.
+- **Host header:** With any `UPSTREAM_MIMO` override, the proxy sets upstream `Host` to that URL’s hostname (see the `UPSTREAM_*` note above). Required for Token Plan; default standard API uses `api.xiaomimimo.com` automatically.
+- **Multi-turn logs:** On follow-up turns with cached reasoning, production logs include `[cursorProxy:proxy] INJECT_SUMMARY turns: … hits: …` (always-on). `INJECT_RECOVERED` appears only when a KV miss was recovered after retry (`recovered: 1`), not on a normal immediate hit. Per-index detail stays under `[cursorProxy:reasoning]` when `DEBUG=true`.
+- **Upstream docs:** [OpenAI-compatible API](https://platform.xiaomimimo.com/docs/en-US/api/chat/openai-api)
 
 ---
 

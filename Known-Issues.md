@@ -212,11 +212,11 @@ does not receive the `apply_patch` tool (see Issue 1).
 
 | File | Role | Fixable here? |
 |---|---|---|
-| `api/vision-bridge.js` | Works correctly for DeepSeek/MiniMax | No |
+| `api/vision-bridge.js` | Works correctly for DeepSeek/MiniMax and text-only MiMo models (`requiresVisionBridge`) | No |
 | `api/vision.js` | Vision API calls | No |
 | `api/proxy.js` | For `gpt-5.x` directly: request aborted before arrival | No |
 
 ### Related Links
 
 - [OpenAI BYOK chat with image throws error](https://forum.cursor.com/t/openai-byok-chat-with-image-throws-the-error/157088)
-- [[Vision Bridge|Advanced-Usage-for-CursorProxy]] — proxy vision bridge for DeepSeek/MiniMax
+- [[Vision Bridge|Advanced-Usage-for-CursorProxy]] — proxy vision bridge for DeepSeek/MiniMax and text-only MiMo models

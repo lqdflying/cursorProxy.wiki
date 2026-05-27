@@ -8,10 +8,11 @@ Before deploying, make sure you have:
 - An **[Upstash](https://upstash.com)** account for Redis KV storage (free tier is fine) — required for Vercel, optional for Docker (local Redis is faster)
 - A **[Tencent Cloud EdgeOne](https://edgeone.ai)** account — for Option C (EdgeOne Pages + built-in KV)
 - A **proxy API key** you generate yourself (`CURSORPROXY_API_KEY`) — Cursor sends this on every request; it is not an upstream provider key. Generate a random secret (see below) and set the same value in Vercel / `.env` and in Cursor's API key field.
-- **Upstream API keys** stored only on the server (`DEEPSEEK_API_KEY`, `KIMI_API_KEY`, `MINIMAX_API_KEY`):
+- **Upstream API keys** stored only on the server (`DEEPSEEK_API_KEY`, `KIMI_API_KEY`, `MINIMAX_API_KEY`, `MIMO_API_KEY`):
   - **DeepSeek**: [platform.deepseek.com](https://platform.deepseek.com) → API Keys
   - **Kimi**: [platform.moonshot.ai](https://platform.moonshot.ai) → [API Keys](https://platform.moonshot.ai/console/api-keys) (set `UPSTREAM_KIMI=https://api.moonshot.cn` if your account uses the China API endpoint)
   - **MiniMax**: [platform.minimax.io](https://platform.minimax.io) → API Keys
+  - **MiMo (Xiaomi)**: [platform.xiaomimimo.com](https://platform.xiaomimimo.com) → API Keys
   - **Azure Foundry**: [ai.azure.com](https://ai.azure.com) → Deploy models → Get API key. Set `AZURE_FOUNDRY_API_KEY` and `AZURE_FOUNDRY_RESOURCE` (your resource name, e.g. `quand-mos8to0k-eastus2`) in your deployment env vars.
 - **Vision API** (required if you want to paste screenshots/images in Cursor chat):
   - **MiniMax VL-01** (default): reuses `MINIMAX_API_KEY` — no extra key needed
@@ -137,7 +138,7 @@ volumes:
 ```
 
 > [!NOTE]
-> **Log control.** Set `DEBUG=true` in `.env` to enable per-request access logs (`[cursorProxy:server]`) and verbose proxy internals (`[cursorProxy:proxy]` START, INJECT_SUMMARY, etc.). Leave it commented for production — `diag()` lines (REQ, RES, AZURE_BODY_SANITIZED, CLAUDE_THINKING_CACHED, …) emit unconditionally and are usually all you need. Log rotation prevents disk exhaustion even with DEBUG on.
+> **Log control.** Production already emits `[cursorProxy:proxy] REQ` / `RES`, provider thinking injection (`THINKING`), vision conversion (`CONVERTED_IMAGES`), and reasoning-bridge aggregates (`INJECT_SUMMARY`, `INJECT_MISS`, `INJECT_RECOVERED`). Set `DEBUG=true` in `.env` for Docker access logs (`[cursorProxy:server]`) and verbose internals (`START`, `RESOLVED`, `UPSTREAM`, per-index reasoning on `[cursorProxy:reasoning]`, etc.). Log rotation prevents disk exhaustion even with DEBUG on.
 
 #### 1Panel server
 
