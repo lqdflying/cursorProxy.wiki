@@ -1,7 +1,15 @@
-- [Home](Home)
+**[Home](Home)**
+
+**Getting Started**
 - [Deployment](Deployment)
 - [Configuration](Configuration)
+
+**Reference**
 - [Architecture](Architecture)
 - [Advanced Usage](Advanced-Usage-for-CursorProxy)
-- [Development](Development)
+
+**Operations**
 - [Known Issues](Known-Issues)
+
+**Contributing**
+- [Development](Development)
