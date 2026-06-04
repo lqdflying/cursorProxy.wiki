@@ -89,7 +89,7 @@ For the unified base URL `https://<host>/v1`, the upstream provider is chosen fr
 Example:
 
 ```bash
-CURSORPROXY_MODELS=deepseek-v4-pro,kimi-k2.6,MiniMax-M2.7,mimo-v2.5-pro,claude-sonnet-4-6,gpt-5.5,gpt-general
+CURSORPROXY_MODELS=deepseek-v4-pro,kimi-k2.6,MiniMax-M3,mimo-v2.5-pro,claude-sonnet-4-6,gpt-5.5,gpt-general
 ```
 
 ### Azure Foundry Kimi endpoint reminder
@@ -171,10 +171,13 @@ When `CURSORPROXY_API_KEY` is unset (local dev only), no client secret is requir
 |---|---|
 | DeepSeek | **`deepseek-v4-pro`**, **`deepseek-v4-flash`** ([official V4 IDs](https://api-docs.deepseek.com/news/news260424)) |
 | Kimi | `kimi-k2.6`, `kimi-k2-thinking` |
-| MiniMax | `MiniMax-M2.7`, `MiniMax-M2.5` |
+| MiniMax | `MiniMax-M3`, `MiniMax-M2.7`, `MiniMax-M2.5` |
 | MiMo (Xiaomi) | `mimo-v2.5-pro`, `mimo-v2.5`, `mimo-v2-flash`, `mimo-v2-omni` ([model list](https://platform.xiaomimimo.com/docs/en-US/quick-start/model)) |
 | Azure Foundry (OpenAI) | `gpt-5.5`, `gpt-5.3-codex`, `o4-mini` (any `gpt-*` or `o*` model), or the alias `gpt-general` |
 || Azure Foundry (Claude) | `claude-sonnet-4-6`, `claude-opus-4-7`, `claude-haiku-4-5` |
+
+> [!IMPORTANT]
+> **Model IDs are case-sensitive for MiniMax and Azure Foundry.** Use exact casing: `MiniMax-M3` (not `minimax-m3`), `Kimi-K2.6` (not `kimi-k2.6`), `gpt-5.5` (not `GPT-5.5`). The proxy forwards model names exactly as provided to upstream APIs.
 
 In Cursor → **Settings → Models → Add Custom Model**:
 
@@ -185,6 +188,14 @@ In Cursor → **Settings → Models → Add Custom Model**:
 | Model | e.g. **`deepseek-v4-pro`** or `mimo-v2.5-pro` |
 
 **Auth:** Send the proxy secret as `Authorization: Bearer <CURSORPROXY_API_KEY>` (Cursor's default) or as the `x-api-key` header.
+
+### MiniMax behavior
+
+- **Model ID casing:** MiniMax model IDs are **case-sensitive**. Use `MiniMax-M3`, `MiniMax-M2.7`, `MiniMax-M2.5` — not lowercase variants. The proxy forwards the model name verbatim; lowercase will be rejected by the MiniMax API.
+- **MiniMax M3 (native multimodal):** M3 accepts `image_url` and `video_url` content natively with a 1M-token context window. The vision bridge is automatically bypassed for any model whose name starts with `minimax-m3` (case-insensitive match on the bare name). `thinking: { type: "adaptive" }` is injected when the client omits it, enabling the model's interleaved reasoning mode. Explicit `thinking: { type: "disabled" }` from the client is preserved.
+- **MiniMax M2.x (text-only):** M2.7, M2.5, M2.1, and M2 use the vision bridge (images converted to text via MiniMax VL-01 by default) and only support `reasoning_split: true` for reasoning separation.
+- **Reasoning field:** All MiniMax models use `reasoning_details` (object/array, full replacement per delta) — cached via the reasoning bridge for multi-turn reuse, same pattern as DeepSeek/Kimi `reasoning_content`.
+- **Upstream docs:** [Chat Completions API (OpenAI-compatible)](https://platform.minimax.io/docs/api-reference/text-chat-openai)
 
 ### MiMo (Xiaomi) behavior
 

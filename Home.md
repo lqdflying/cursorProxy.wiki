@@ -8,7 +8,7 @@ A lightweight proxy for **DeepSeek**, **Kimi**, **MiniMax**, and **Azure Foundry
 
 **Claude adaptive-thinking cache:** For Azure Anthropic, the proxy extracts `thinking` / `redacted_thinking` blocks from Claude responses, caches them under a typed-canonical key (`claude_thinking:asst:<hash>`), and re-injects them into prior assistant messages on the next turn so Claude doesn't re-reason from scratch.
 
-**Vision bridge:** When you paste screenshots into Cursor chat, DeepSeek and MiniMax chat APIs reject inline images. The proxy **automatically converts images to text descriptions** via a vision API (MiniMax VL-01 by default) and injects the descriptions into the message before forwarding. No more "this model does not support vision" errors.
+**Vision bridge:** When you paste screenshots into Cursor chat, DeepSeek and MiniMax M2.x chat APIs reject inline images. The proxy **automatically converts images to text descriptions** via a vision API (MiniMax VL-01 by default) and injects the descriptions into the message before forwarding. MiniMax M3 is natively multimodal and accepts images directly — no conversion needed. No more "this model does not support vision" errors.
 
 **Format adapters:** Cursor speaks OpenAI Chat Completions everywhere. The proxy translates request bodies and SSE streams to/from Azure OpenAI Responses and Azure Anthropic Messages.
 
@@ -32,7 +32,9 @@ Clients like Cursor strip or ignore provider-specific reasoning fields, so they 
 
 ## Vision Bridge
 
-DeepSeek and MiniMax **chat completion APIs do not accept inline images**. When you paste a screenshot in Cursor, it is sent as a base64 `image_url` in the message content — these models cannot process it.
+DeepSeek and MiniMax M2.x **chat completion APIs do not accept inline images**. When you paste a screenshot in Cursor, it is sent as a base64 `image_url` in the message content — these models cannot process it.
+
+**MiniMax M3 is natively multimodal** and accepts `image_url` and `video_url` content directly with a 1M-token context window. The proxy automatically detects M3 and bypasses the vision bridge.
 
 The proxy solves this by:
 
