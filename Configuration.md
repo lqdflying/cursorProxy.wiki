@@ -13,7 +13,7 @@ MINIMAX_API_KEY=sk-xxxxxxxx
 MIMO_API_KEY=sk-xxxxxxxx
 
 # Expose models via GET /v1/models
-CURSORPROXY_MODELS=MiniMax-M3,deepseek-v4-pro,kimi-k2.6,mimo-v2.5-pro
+CURSORPROXY_MODELS=MiniMax-M3,deepseek-v4-pro,kimi-k2.7-code,mimo-v2.5-pro
 ```
 
 > [!IMPORTANT]
@@ -82,7 +82,7 @@ Returns configured models with `cursorproxy/` prefix:
 | Provider | Model IDs |
 |---|---|
 | DeepSeek | `deepseek-v4-pro`, `deepseek-v4-flash` |
-| Kimi | `kimi-k2.6`, `kimi-k2-thinking` |
+| Kimi | `kimi-k2.7-code` (coding), `kimi-k2.6`, `kimi-k2.5` |
 | MiniMax | `MiniMax-M3`, `MiniMax-M2.7`, `MiniMax-M2.5` |
 | MiMo | `mimo-v2.5-pro`, `mimo-v2.5`, `mimo-v2-flash`, `mimo-v2-omni` |
 | Azure OpenAI | `gpt-5.5`, `gpt-5.3-codex`, `o4-mini`, `gpt-general` (alias) |

@@ -9,7 +9,7 @@ Complete reference of all environment variables grouped by category.
 | Variable | Required | Description |
 |---|---|---|
 | `CURSORPROXY_API_KEY` | **Recommended** | Client auth secret (`Authorization: Bearer ...` or `x-api-key`). If unset, the proxy does not authenticate clients (local dev only). |
-| `CURSORPROXY_MODELS` | No | Comma- or newline-separated bare model IDs for `GET /v1/models` discovery. Duplicates are removed. Example: `MiniMax-M3,deepseek-v4-pro,kimi-k2.6` |
+| `CURSORPROXY_MODELS` | No | Comma- or newline-separated bare model IDs for `GET /v1/models` discovery. Duplicates are removed. Example: `MiniMax-M3,deepseek-v4-pro,kimi-k2.7-code` |
 
 ---
 

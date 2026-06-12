@@ -25,7 +25,7 @@ Add the following to your VS Code `settings.json`:
       "reasoning_effort": "high"
     },
     {
-      "id": "kimi-k2.6",
+      "id": "kimi-k2.7-code",
       "owned_by": "moonshot",
       "vision": true,
       "context_length": 262144,
@@ -50,7 +50,8 @@ Add the following to your VS Code `settings.json`:
 | Model | Provider | Context Length | Vision | Reasoning |
 |---|---|---|---|---|
 | `deepseek-v4-pro` | DeepSeek | 1,048,576 tokens | ✅ (via proxy vision bridge) | High-effort reasoning |
-| `kimi-k2.6` | Moonshot/Kimi | 262,144 tokens | ✅ (native) | — |
+| `kimi-k2.7-code` | Moonshot/Kimi | 256,000 tokens | ✅ (native) | Always-on thinking (proxy omits `thinking` param) |
+| `kimi-k2.6` | Moonshot/Kimi | 256,000 tokens | ✅ (native) | Thinking on by default |
 | `minimax-m2.7` | MiniMax | 196,608 tokens | ✅ (via proxy vision bridge) | — |
 | `mimo-v2.5-pro` | Xiaomi MiMo | (see upstream docs) | ✅ (via proxy vision bridge) | Thinking enabled by proxy |
 | `mimo-v2.5` | Xiaomi MiMo | (see upstream docs) | ✅ (native multimodal) | Thinking enabled by proxy |

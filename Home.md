@@ -2,7 +2,7 @@
 
 A lightweight proxy for **DeepSeek**, **Kimi**, **MiniMax**, and **Azure Foundry** APIs, deployable on Vercel, Docker, and EdgeOne Pages.
 
-**Reasoning bridge:** For DeepSeek and Kimi, it **caches `reasoning_content` by conversation position and injects it back into subsequent requests**. For MiniMax, it enables `reasoning_split` and bridges `reasoning_details` the same way.
+**Reasoning bridge:** For DeepSeek and Kimi, it **caches `reasoning_content` by conversation position and injects it back into subsequent requests**. Kimi K2.7 Code (`kimi-k2.7-code`) always requires this round-trip for multi-turn and tool loops; the proxy also sanitizes K2.x requests (sampling params, `tool_choice`, `thinking`) in shared `api/` code used by Vercel, EdgeOne, and Docker. For MiniMax, it enables `reasoning_split` and bridges `reasoning_details` the same way.
 
 **Azure Responses chaining:** For Azure OpenAI (`gpt-*` / `o*`), the proxy caches Azure response IDs in KV and chains subsequent turns via `previous_response_id` so Azure replays prior reasoning server-side instead of forcing the proxy to resend the full conversation.
 

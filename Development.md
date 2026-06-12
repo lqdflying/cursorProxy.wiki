@@ -72,7 +72,7 @@ Reasoning helpers live in `api/reasoning.js`, **not** `api/proxy.js`. If the new
 
 - Update `reasoningField()`, `readReasoning()`, `serializeReasoning()`, `updateStreamReasoning()` for the new field name.
 - Add the provider key to the `reasoningProviders` set inside `injectStoredReasoning()` if its assistant turns must carry reasoning back upstream.
-- DeepSeek + Kimi + MiMo use `reasoning_content` (string); MiniMax uses `reasoning_details` (structured) sent with `reasoning_split: true`. MiMo also gets `thinking: { type: "enabled" }` injected by the proxy.
+- DeepSeek + Kimi + MiMo use `reasoning_content` (string); MiniMax uses `reasoning_details` (structured) sent with `reasoning_split: true`. MiMo also gets `thinking: { type: "enabled" }` injected by the proxy. Kimi K2.x request sanitization lives in `api/kimi.js` (`sanitizeKimiBody`) and runs in shared `api/proxy.js` on every platform.
 - Anthropic and Azure OpenAI are intentionally **excluded** from `reasoningProviders` — they reject `reasoning_content`. Azure OpenAI uses server-side `previous_response_id` chaining instead.
 - **Observability:** When prior assistant turns are injected, `api/reasoning.js` emits one always-on `[cursorProxy:proxy] INJECT_SUMMARY` (aggregate `hits` / `misses` / `recovered`). `INJECT_MISS` and `INJECT_RECOVERED` (aggregate) also use the proxy tag. `INJECT_RECOVERED` per index and a duplicate `INJECT_SUMMARY` on `[cursorProxy:reasoning]` are `DEBUG` only.
 

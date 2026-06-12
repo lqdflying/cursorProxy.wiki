@@ -25,13 +25,24 @@ Each provider has unique reasoning, vision, and parameter handling characteristi
 |---|---|
 | **Reasoning field** | `reasoning_content` (string, accumulated per delta) |
 | **KV cache threshold** | 256-char minimum delta before snapshot |
-| **Vision support** | Natively vision-capable — images forwarded as-is |
+| **Vision support** | Natively vision-capable — images and video forwarded as-is |
 | **Placeholder on KV miss** | `"(prior reasoning unavailable)"` |
-| **Default model** | `kimi-latest` |
+| **Default model** | `kimi-k2.7-code` (`kimi-latest` discontinued) |
+| **Request sanitization** | `sanitizeKimiBody()` in `api/kimi.js` (shared across Vercel, EdgeOne, Docker) |
 | **Upstream docs** | [Moonshot API](https://platform.moonshot.ai) |
 
+### Kimi K2.x thinking models
+
+| Model | Thinking | Proxy `thinking` handling |
+|---|---|---|
+| `kimi-k2.7-code` | Always on; Preserved Thinking always on | Omit `thinking` param entirely |
+| `kimi-k2.6` | On by default; supports `keep: "all"` | Inject `{ type: "enabled", keep: "all" }` unless client disables |
+| `kimi-k2.5` | On by default | Inject `{ type: "enabled" }` when omitted |
+
+All K2.x tiers also strip fixed sampling params (`temperature`, `top_p`, `n`, penalties), coerce unsupported `tool_choice` to `auto`, and floor low `max_tokens` to 16k.
+
 > [!NOTE]
-> **Azure Foundry Kimi** routes through the `kimi` provider. Set `KIMI_API_KEY` to your Azure Foundry key and `UPSTREAM_KIMI` to your Azure endpoint without the trailing `/v1/`. See [[Azure]] for configuration details.
+> **Azure Foundry Kimi** routes through the `kimi` provider. Set `KIMI_API_KEY` to your Azure Foundry key and `UPSTREAM_KIMI` to your Azure endpoint without the trailing `/v1/`. See [[Azure]] for configuration details. K2.x sanitization applies when the deployment name matches `kimi-k2.7-code`, `kimi-k2.6`, or `kimi-k2.5`.
 
 ---
 
@@ -108,7 +119,7 @@ See [[Azure]] for detailed Azure configuration, alias setup, and troubleshooting
 | Provider | Reasoning field | Stream update | Vision | Thinking injection |
 |---|---|---|---|---|
 | DeepSeek | `reasoning_content` (string) | Accumulate | Bridge | `{ type: "enabled" }` |
-| Kimi | `reasoning_content` (string) | Accumulate | Native | — |
+| Kimi | `reasoning_content` (string) | Accumulate | Native | K2.7: omit; K2.6: `{ type: "enabled", keep: "all" }`; K2.5: `{ type: "enabled" }` |
 | MiniMax M3 | `reasoning_details` (object) | Replace | Native | `{ type: "adaptive" }` |
 | MiniMax M2.x | `reasoning_details` (object) | Replace | Bridge | `reasoning_split: true` |
 | MiMo | `reasoning_content` (string) | Accumulate | Mixed | `{ type: "enabled" }` |
