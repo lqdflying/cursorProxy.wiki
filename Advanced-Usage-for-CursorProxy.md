@@ -6,7 +6,7 @@ While cursorProxy is designed primarily for **Cursor IDE**, its OpenAI-compatibl
 
 ## OAI VSCode Plugin
 
-The [OAI VSCode Plugin](https://marketplace.visualstudio.com/items?itemName=oaicopilot.oaicopilot) (OAI Copilot) is an alternative AI assistant for VS Code that connects to any OpenAI-compatible API endpoint. You can point it at your cursorProxy instance to use DeepSeek, Kimi, MiniMax, and MiMo models directly inside VS Code.
+The [OAI VSCode Plugin](https://marketplace.visualstudio.com/items?itemName=oaicopilot.oaicopilot) (OAI Copilot) is an alternative AI assistant for VS Code that connects to any OpenAI-compatible API endpoint. You can point it at your cursorProxy instance to use DeepSeek, Kimi, MiniMax, MiMo, GLM, and Azure-backed models directly inside VS Code.
 
 ### Configuration
 
@@ -37,6 +37,13 @@ Add the following to your VS Code `settings.json`:
       "vision": true,
       "context_length": 196608,
       "max_tokens": 65536
+    },
+    {
+      "id": "GLM-5.2",
+      "owned_by": "zhipu",
+      "vision": true,
+      "context_length": 131072,
+      "max_tokens": 65536
     }
   ]
 }
@@ -55,11 +62,12 @@ Add the following to your VS Code `settings.json`:
 | `minimax-m2.7` | MiniMax | 196,608 tokens | ✅ (via proxy vision bridge) | — |
 | `mimo-v2.5-pro` | Xiaomi MiMo | (see upstream docs) | ✅ (via proxy vision bridge) | Thinking enabled by proxy |
 | `mimo-v2.5` | Xiaomi MiMo | (see upstream docs) | ✅ (native multimodal) | Thinking enabled by proxy |
+| `GLM-5.2` | GLM / ZHIPU AI | (see upstream docs) | ✅ (via proxy vision bridge) | Preserved thinking enabled by proxy |
 
 ### How It Works
 
 1. **OAI Plugin** sends requests to `https://<your-host>/v1` with the model ID and your API key
-2. **cursorProxy** routes the request to the correct upstream provider based on the model name (`deepseek*`, `kimi*`, `minimax*`, `mimo*`, `claude*`, `gpt-*`)
+2. **cursorProxy** routes the request to the correct upstream provider based on the model name (`deepseek*`, `kimi*`, `minimax*`, `mimo*`, `glm*`, `GLM*`, `claude*`, `gpt-*`)
 3. **Reasoning caching** and **vision bridging** work exactly as they do for Cursor — no difference in behavior
 4. The proxy strips provider-specific reasoning fields before returning the response to the OAI plugin
 

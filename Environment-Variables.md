@@ -9,7 +9,7 @@ Complete reference of all environment variables grouped by category.
 | Variable | Required | Description |
 |---|---|---|
 | `CURSORPROXY_API_KEY` | **Recommended** | Client auth secret (`Authorization: Bearer ...` or `x-api-key`). If unset, the proxy does not authenticate clients (local dev only). |
-| `CURSORPROXY_MODELS` | No | Comma- or newline-separated bare model IDs for `GET /v1/models` discovery. Duplicates are removed. Example: `MiniMax-M3,deepseek-v4-pro,kimi-k2.7-code` |
+| `CURSORPROXY_MODELS` | No | Comma- or newline-separated bare model IDs for `GET /v1/models` discovery. Duplicates are removed. Example: `MiniMax-M3,deepseek-v4-pro,kimi-k2.7-code,mimo-v2.5-pro,GLM-5.2` |
 
 ---
 
@@ -22,6 +22,7 @@ Complete reference of all environment variables grouped by category.
 | `KIMI_API_KEY` | For Kimi | Upstream Kimi API key. For Azure Foundry Kimi, set this to the Azure Foundry key |
 | `MINIMAX_API_KEY` | For MiniMax | Upstream MiniMax API key (also reused for the default `minimax_vl` vision backend) |
 | `MIMO_API_KEY` | For MiMo | Upstream Xiaomi MiMo API key |
+| `GLM_API_KEY` | For GLM | Upstream ZHIPU AI / Z.AI API key |
 
 ---
 
@@ -33,9 +34,10 @@ Complete reference of all environment variables grouped by category.
 | `UPSTREAM_KIMI` | `https://api.moonshot.ai` | Override Kimi base URL. For Azure Foundry Kimi, set without trailing `/v1/` |
 | `UPSTREAM_MINIMAX` | `https://api.minimax.io` | Override MiniMax base URL |
 | `UPSTREAM_MIMO` | `https://api.xiaomimimo.com` | Override MiMo base URL. Token Plan: `https://token-plan-cn.xiaomimimo.com` |
+| `UPSTREAM_GLM` | `https://open.bigmodel.cn/api/coding/paas/v4` | Override GLM Coding Plan base URL. Set `https://api.z.ai/api/coding/paas/v4` for the global Z.AI endpoint |
 
 > [!NOTE]
-> Each `UPSTREAM_*` value is the upstream **base URL**. Before forwarding, the proxy sets `Host` to that URL's hostname. Azure Foundry Kimi is the exception: `Host` comes from the fully resolved request URL.
+> Each `UPSTREAM_*` value is the upstream **base URL**. Before forwarding, the proxy sets `Host` to that URL's hostname. Azure Foundry Kimi is the exception: `Host` comes from the fully resolved request URL. GLM uses the Coding Plan base without a `/v1` segment; the proxy appends `/chat/completions` directly.
 
 ---
 
@@ -74,7 +76,7 @@ See [[Azure]] for detailed Azure configuration.
 > [!WARNING]
 > If **none** of `REDIS_URL`, `KV_URL`+`KV_TOKEN`, or an EdgeOne Pages KV binding are set, the proxy still runs but **all KV-backed features are disabled**:
 >
-> - Multi-turn reasoning fails on DeepSeek / Kimi / MiMo / MiniMax (provider returns 400)
+> - Multi-turn reasoning quality degrades on DeepSeek / Kimi / MiMo / MiniMax / GLM (some providers can return 400)
 > - Azure OpenAI `previous_response_id` chaining falls back to stateless mode
 > - Claude adaptive thinking regenerated from scratch every turn
 > - Vision descriptions recomputed on every paste

@@ -8,11 +8,12 @@ Before deploying, make sure you have:
 - An **[Upstash](https://upstash.com)** account for Redis KV storage (free tier is fine) — required for Vercel, optional for Docker (local Redis is faster)
 - A **[Tencent Cloud EdgeOne](https://edgeone.ai)** account — for Option C (EdgeOne Pages + built-in KV)
 - A **proxy API key** you generate yourself (`CURSORPROXY_API_KEY`) — Cursor sends this on every request; it is not an upstream provider key. Generate a random secret (see below) and set the same value in Vercel / `.env` and in Cursor's API key field.
-- **Upstream API keys** stored only on the server (`DEEPSEEK_API_KEY`, `KIMI_API_KEY`, `MINIMAX_API_KEY`, `MIMO_API_KEY`):
+- **Upstream API keys** stored only on the server (`DEEPSEEK_API_KEY`, `KIMI_API_KEY`, `MINIMAX_API_KEY`, `MIMO_API_KEY`, `GLM_API_KEY`):
   - **DeepSeek**: [platform.deepseek.com](https://platform.deepseek.com) → API Keys
   - **Kimi**: [platform.moonshot.ai](https://platform.moonshot.ai) → [API Keys](https://platform.moonshot.ai/console/api-keys) (set `UPSTREAM_KIMI=https://api.moonshot.cn` if your account uses the China API endpoint)
   - **MiniMax**: [platform.minimax.io](https://platform.minimax.io) → API Keys
   - **MiMo (Xiaomi)**: [platform.xiaomimimo.com](https://platform.xiaomimimo.com) → API Keys
+  - **GLM / ZHIPU AI**: [bigmodel.cn](https://open.bigmodel.cn) → API Keys for the China Coding Plan, or [z.ai](https://z.ai) for the global Coding Plan. Set `UPSTREAM_GLM=https://api.z.ai/api/coding/paas/v4` for the global endpoint.
   - **Azure Foundry**: [ai.azure.com](https://ai.azure.com) → Deploy models → Get API key. Set `AZURE_FOUNDRY_API_KEY` and `AZURE_FOUNDRY_RESOURCE` (your resource name, e.g. `quand-mos8to0k-eastus2`) in your deployment env vars.
 - **Vision API** (required if you want to paste screenshots/images in Cursor chat):
   - **MiniMax VL-01** (default): reuses `MINIMAX_API_KEY` — no extra key needed
@@ -488,7 +489,7 @@ volumes:
 
 ### Option C — EdgeOne Pages
 
-EdgeOne Pages runs edge functions on 3200+ global nodes with built-in KV storage — no Dockerfile, server.js, or external Redis needed. The `edge-functions/` directory is auto-detected (including new providers like `azure-openai/` and `azure-anthropic/`).
+EdgeOne Pages runs Cloud Functions on 3200+ global nodes with built-in KV storage — no Dockerfile, server.js, or external Redis needed. The `cloud-functions/` directory is auto-detected (including new providers like `glm/`, `azure-openai/`, and `azure-anthropic/`).
 
 **Prerequisites:** A Tencent Cloud EdgeOne account at [edgeone.ai](https://edgeone.ai).
 
@@ -496,7 +497,7 @@ EdgeOne Pages runs edge functions on 3200+ global nodes with built-in KV storage
 
 1. In the [EdgeOne Pages console](https://console.cloud.tencent.com/edgeone/pages) → Create Project → Import Git Repository.
 2. Connect your GitHub/Gitee account, select the cursorProxy repository.
-3. In **Environment Variables**, add the same variables as Vercel (`CURSORPROXY_API_KEY`, `DEEPSEEK_API_KEY`, etc.). Do NOT set `REDIS_URL`, `KV_URL`, or `KV_TOKEN`.
+3. In **Environment Variables**, add the same variables as Vercel (`CURSORPROXY_API_KEY`, `DEEPSEEK_API_KEY`, `KIMI_API_KEY`, `MINIMAX_API_KEY`, `MIMO_API_KEY`, `GLM_API_KEY`, etc.). Do NOT set `REDIS_URL`, `KV_URL`, or `KV_TOKEN`.
 4. Every push to your branch triggers an automatic deploy.
 
 #### CLI deploy

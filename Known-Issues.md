@@ -105,7 +105,7 @@ longer routes through custom base URLs — use `gpt-5.4`. Add it to
 
 | File | Role | Fixable here? |
 |---|---|---|
-| `api/models.js` — `withPublicResponseModel` | Forces alias name in responses | No — changing this breaks routing |
+| `lib/models.js` — `withPublicResponseModel` | Forces alias name in responses | No — changing this breaks routing |
 | `api/proxy.js` — `azureAliasPublicId` | Preserves alias as response model | No — same constraint |
 
 ---
@@ -163,7 +163,7 @@ against the hardcoded `api.openai.com` first.
 flowchart TD
     IMG{"Image attachment\n— which model name?"}
 
-    DS_MM["deepseek-* / minimax-*"]
+    DS_MM["deepseek-* / minimax-* / mimo text-only / GLM-5.2"]
     DS_PATH["Name does not match gpt-5.x pattern ✅\nCursor sends to custom base URL\nProxy vision bridge converts image → text\nForwards text-only ✅"]
 
     KIMI["kimi-*"]
@@ -195,7 +195,8 @@ flowchart TD
 
 | Model | Vision handling | Affected? |
 |---|---|---|
-| DeepSeek / MiniMax | Proxy vision bridge (not natively vision-capable) | ❌ Not affected — non-GPT name |
+| DeepSeek / MiniMax M2.x / MiMo text-only / GLM-5.2 | Proxy vision bridge (not natively vision-capable) | ❌ Not affected — non-GPT name |
+| MiniMax M3 / MiMo multimodal / visual GLM allowlist | Native multimodal, images forwarded as-is | ❌ Not affected — non-GPT name |
 | Kimi | Natively vision-capable, images forwarded as-is | ❌ Not affected — non-GPT name |
 | Azure Anthropic (Claude) | Natively vision-capable, Anthropic key path | ❌ Not affected — separate key path |
 | `gpt-general` (alias) | Natively vision-capable, images forwarded as-is | ❌ Not affected — alias skips pattern |
@@ -212,11 +213,11 @@ does not receive the `apply_patch` tool (see Issue 1).
 
 | File | Role | Fixable here? |
 |---|---|---|
-| `api/vision-bridge.js` | Works correctly for DeepSeek/MiniMax and text-only MiMo models (`requiresVisionBridge`) | No |
-| `api/vision.js` | Vision API calls | No |
+| `lib/vision-bridge.js` | Works correctly for DeepSeek, MiniMax M2.x, text-only MiMo models, and GLM-5.2 (`requiresVisionBridge`) | No |
+| `lib/vision.js` | Vision API calls | No |
 | `api/proxy.js` | For `gpt-5.x` directly: request aborted before arrival | No |
 
 ### Related Links
 
 - [OpenAI BYOK chat with image throws error](https://forum.cursor.com/t/openai-byok-chat-with-image-throws-the-error/157088)
-- [[Vision Bridge|Advanced-Usage-for-CursorProxy]] — proxy vision bridge for DeepSeek/MiniMax and text-only MiMo models
+- [[Vision Bridge|Advanced-Usage-for-CursorProxy]] — proxy vision bridge for DeepSeek, MiniMax M2.x, text-only MiMo models, and GLM-5.2

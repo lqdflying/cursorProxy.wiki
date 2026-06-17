@@ -28,7 +28,7 @@ Each provider has unique reasoning, vision, and parameter handling characteristi
 | **Vision support** | Natively vision-capable — images and video forwarded as-is |
 | **Placeholder on KV miss** | `"(prior reasoning unavailable)"` |
 | **Default model** | `kimi-k2.7-code` (`kimi-latest` discontinued) |
-| **Request sanitization** | `sanitizeKimiBody()` in `api/kimi.js` (shared across Vercel, EdgeOne, Docker) |
+| **Request sanitization** | `sanitizeKimiBody()` in `lib/kimi.js` (shared across Vercel, EdgeOne, Docker) |
 | **Upstream docs** | [Moonshot API](https://platform.moonshot.ai) |
 
 ### Kimi K2.x thinking models
@@ -101,6 +101,44 @@ Both use the same `MIMO_API_KEY` env var and `/v1/chat/completions` path. One de
 
 ---
 
+## GLM (ZHIPU AI / Z.AI)
+
+| Feature | Detail |
+|---|---|
+| **Reasoning field** | `reasoning_content` (string, accumulated per delta) |
+| **Request injection** | `thinking: { type: "enabled", clear_thinking: false }` when omitted |
+| **Vision support** | `glm-5.2` uses the vision bridge; allowlisted visual GLM models such as `glm-5v-turbo` are forwarded natively |
+| **Default model** | `glm-5.2` |
+| **Placeholder on KV miss** | None. The proxy leaves prior assistant content unchanged and sets `thinking.clear_thinking: true` for that request |
+| **Request sanitization** | `sanitizeGlmBody()` in `lib/glm.js` (shared across Vercel, EdgeOne, Docker) |
+| **Default upstream** | ZHIPU China Coding Plan `https://open.bigmodel.cn/api/coding/paas/v4` |
+| **Global upstream override** | `UPSTREAM_GLM=https://api.z.ai/api/coding/paas/v4` |
+| **Upstream docs** | [Z.AI Developer Docs](https://docs.z.ai) / [ZHIPU AI Docs](https://docs.bigmodel.cn) |
+
+GLM uses an OpenAI-compatible Chat Completions shape, but its Coding Plan base URL
+already includes `/api/coding/paas/v4`. The proxy appends `/chat/completions`
+directly rather than adding `/v1`.
+
+### GLM-5.2 request sanitization
+
+`sanitizeGlmBody()` in `lib/glm.js` runs before reasoning injection:
+
+- `GLM-5.2` is accepted and forwarded upstream as `glm-5.2`.
+- `max_completion_tokens` is remapped to `max_tokens`.
+- Unsupported forced-tool choices are coerced to `auto`; `tool_choice: "none"` removes tools so the model cannot call them.
+- Streaming tool requests get `tool_stream: true` when omitted.
+- Officially supported Chat Completions parameters are preserved; unsupported extras are stripped.
+
+### Preserved thinking
+
+GLM preserved thinking requires prior `reasoning_content` to be returned complete
+and unmodified. The proxy caches and replays GLM reasoning when available, but on
+KV miss it leaves the assistant message unchanged instead of injecting
+`"(prior reasoning unavailable)"`, then clears preserved thinking for that request
+with `thinking.clear_thinking: true`.
+
+---
+
 ## Azure Foundry
 
 Azure providers use format adapters and server-side state rather than proxy-level reasoning injection.
@@ -123,5 +161,6 @@ See [[Azure]] for detailed Azure configuration, alias setup, and troubleshooting
 | MiniMax M3 | `reasoning_details` (object) | Replace | Native | `{ type: "adaptive" }` |
 | MiniMax M2.x | `reasoning_details` (object) | Replace | Bridge | `reasoning_split: true` |
 | MiMo | `reasoning_content` (string) | Accumulate | Mixed | `{ type: "enabled" }` |
+| GLM | `reasoning_content` (string) | Accumulate | Bridge for `glm-5.2`; native for visual GLM allowlist | `{ type: "enabled", clear_thinking: false }` when omitted |
 | Azure OpenAI | — | — | Native | — |
 | Azure Anthropic | — | — | Native | — |

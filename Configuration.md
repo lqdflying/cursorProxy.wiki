@@ -11,13 +11,17 @@ DEEPSEEK_API_KEY=sk-xxxxxxxx
 KIMI_API_KEY=sk-xxxxxxxx
 MINIMAX_API_KEY=sk-xxxxxxxx
 MIMO_API_KEY=sk-xxxxxxxx
+GLM_API_KEY=sk-xxxxxxxx
 
 # Expose models via GET /v1/models
-CURSORPROXY_MODELS=MiniMax-M3,deepseek-v4-pro,kimi-k2.7-code,mimo-v2.5-pro
+CURSORPROXY_MODELS=MiniMax-M3,deepseek-v4-pro,kimi-k2.7-code,mimo-v2.5-pro,GLM-5.2
+
+# Optional: global Z.AI Coding Plan endpoint
+# UPSTREAM_GLM=https://api.z.ai/api/coding/paas/v4
 ```
 
 > [!IMPORTANT]
-> **Model IDs are case-sensitive for MiniMax and Azure Foundry.** Use exact casing: `MiniMax-M3` (not `minimax-m3`), `Kimi-K2.6` (not `kimi-k2.6`), `gpt-5.5` (not `GPT-5.5`).
+> **Model IDs are case-sensitive for MiniMax and Azure Foundry.** Use exact casing: `MiniMax-M3` (not `minimax-m3`), `Kimi-K2.6` (not `kimi-k2.6`), `gpt-5.5` (not `GPT-5.5`). GLM model IDs are accepted case-insensitively and forwarded to ZHIPU/Z.AI as lowercase.
 
 ---
 
@@ -47,6 +51,7 @@ The upstream provider is chosen from the `model` field in each request:
 | `kimi*` | Kimi | `https://api.moonshot.ai` |
 | `minimax*` / `MiniMax*` | MiniMax | `https://api.minimax.io` |
 | `mimo*` | MiMo (Xiaomi) | `https://api.xiaomimimo.com` |
+| `glm*` / `GLM*` | GLM (ZHIPU AI / Z.AI) | `https://open.bigmodel.cn/api/coding/paas/v4` |
 | `claude*` | Azure Anthropic | See [[Azure]] |
 | `gpt-*` / `o*` | Azure OpenAI | See [[Azure]] |
 
@@ -85,6 +90,7 @@ Returns configured models with `cursorproxy/` prefix:
 | Kimi | `kimi-k2.7-code` (coding), `kimi-k2.6`, `kimi-k2.5` |
 | MiniMax | `MiniMax-M3`, `MiniMax-M2.7`, `MiniMax-M2.5` |
 | MiMo | `mimo-v2.5-pro`, `mimo-v2.5`, `mimo-v2-flash`, `mimo-v2-omni` |
+| GLM | `GLM-5.2`, `glm-5.2`, `glm-5.2[1m]` |
 | Azure OpenAI | `gpt-5.5`, `gpt-5.3-codex`, `o4-mini`, `gpt-general` (alias) |
 | Azure Anthropic | `claude-sonnet-4-6`, `claude-opus-4-7`, `claude-haiku-4-5` |
 
@@ -93,6 +99,6 @@ Returns configured models with `cursorproxy/` prefix:
 ## See Also
 
 - [[Environment-Variables]] — Full env var reference with defaults
-- [[Provider-Behavior]] — DeepSeek, Kimi, MiniMax, MiMo behavior details
+- [[Provider-Behavior]] — DeepSeek, Kimi, MiniMax, MiMo, GLM behavior details
 - [[Azure]] — Azure Foundry alias, Kimi endpoint, content filter
 - [[Deployment]] — Platform-specific deployment guides

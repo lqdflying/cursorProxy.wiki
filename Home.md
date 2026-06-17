@@ -1,14 +1,14 @@
 # cursorProxy — Multi-Provider Reasoning & Vision Proxy
 
-A lightweight proxy for **DeepSeek**, **Kimi**, **MiniMax**, and **Azure Foundry** APIs, deployable on Vercel, Docker, and EdgeOne Pages.
+A lightweight proxy for **DeepSeek**, **Kimi**, **MiniMax**, **Xiaomi MiMo**, **GLM / ZHIPU AI**, and **Azure Foundry** APIs, deployable on Vercel, Docker, and EdgeOne Pages.
 
-**Reasoning bridge:** For DeepSeek and Kimi, it **caches `reasoning_content` by conversation position and injects it back into subsequent requests**. Kimi K2.7 Code (`kimi-k2.7-code`) always requires this round-trip for multi-turn and tool loops; the proxy also sanitizes K2.x requests (sampling params, `tool_choice`, `thinking`) in shared `api/` code used by Vercel, EdgeOne, and Docker. For MiniMax, it enables `reasoning_split` and bridges `reasoning_details` the same way.
+**Reasoning bridge:** For DeepSeek, Kimi, MiMo, and GLM, it **caches `reasoning_content` by conversation position and injects it back into subsequent requests**. Kimi K2.7 Code (`kimi-k2.7-code`) always requires this round-trip for multi-turn and tool loops; the proxy also sanitizes K2.x requests (sampling params, `tool_choice`, `thinking`) in shared `lib/` code used by Vercel, EdgeOne, and Docker. For MiniMax, it enables `reasoning_split` and bridges `reasoning_details` the same way.
 
 **Azure Responses chaining:** For Azure OpenAI (`gpt-*` / `o*`), the proxy caches Azure response IDs in KV and chains subsequent turns via `previous_response_id` so Azure replays prior reasoning server-side instead of forcing the proxy to resend the full conversation.
 
 **Claude adaptive-thinking cache:** For Azure Anthropic, the proxy extracts `thinking` / `redacted_thinking` blocks from Claude responses, caches them under a typed-canonical key (`claude_thinking:asst:<hash>`), and re-injects them into prior assistant messages on the next turn so Claude doesn't re-reason from scratch.
 
-**Vision bridge:** When you paste screenshots into Cursor chat, DeepSeek and MiniMax M2.x chat APIs reject inline images. The proxy **automatically converts images to text descriptions** via a vision API (MiniMax VL-01 by default) and injects the descriptions into the message before forwarding. MiniMax M3 is natively multimodal and accepts images directly — no conversion needed. No more "this model does not support vision" errors.
+**Vision bridge:** When you paste screenshots into Cursor chat, DeepSeek, MiniMax M2.x, MiMo text-only models, and GLM-5.2 cannot accept inline images directly. The proxy **automatically converts images to text descriptions** via a vision API (MiniMax VL-01 by default) and injects the descriptions into the message before forwarding. MiniMax M3, MiMo multimodal models, and allowlisted visual GLM models are natively multimodal and skip conversion.
 
 **Format adapters:** Cursor speaks OpenAI Chat Completions everywhere. The proxy translates request bodies and SSE streams to/from Azure OpenAI Responses and Azure Anthropic Messages.
 
@@ -18,7 +18,7 @@ A lightweight proxy for **DeepSeek**, **Kimi**, **MiniMax**, and **Azure Foundry
 
 ## Why
 
-DeepSeek's and Kimi's reasoning models return a `reasoning_content` field alongside `content` in each response. MiniMax can embed thinking in `<think>` tags, but the proxy forces `reasoning_split: true` so MiniMax returns separate `reasoning_details` instead. On the next turn, the provider needs that reasoning passed back inside the assistant message. If you don't, DeepSeek/Kimi can return a 400 error:
+DeepSeek's, Kimi's, MiMo's, and GLM's reasoning models return a `reasoning_content` field alongside `content` in each response. MiniMax can embed thinking in `<think>` tags, but the proxy forces `reasoning_split: true` so MiniMax returns separate `reasoning_details` instead. On the next turn, the provider needs that reasoning passed back inside the assistant message. If you don't, providers such as DeepSeek, Kimi, or GLM can reject the request:
 
 ```
 {"error": {"message": "The reasoning_content in the thinking mode must be passed back to the API."}}
@@ -32,9 +32,9 @@ Clients like Cursor strip or ignore provider-specific reasoning fields, so they 
 
 ## Vision Bridge
 
-DeepSeek and MiniMax M2.x **chat completion APIs do not accept inline images**. When you paste a screenshot in Cursor, it is sent as a base64 `image_url` in the message content — these models cannot process it.
+DeepSeek, MiniMax M2.x, MiMo text-only variants, and GLM-5.2 **chat completion APIs do not accept inline images**. When you paste a screenshot in Cursor, it is sent as a base64 `image_url` in the message content — these models cannot process it.
 
-**MiniMax M3 is natively multimodal** and accepts `image_url` and `video_url` content directly with a 1M-token context window. The proxy automatically detects M3 and bypasses the vision bridge.
+**MiniMax M3, MiMo multimodal models, Kimi, Azure models, and allowlisted visual GLM models are natively multimodal** and accept image content directly. The proxy automatically detects these cases and bypasses the vision bridge.
 
 The proxy solves this by:
 
@@ -65,12 +65,12 @@ Choose one:
 - MiniMax Coding Plan key (`sk-cp-*`) works with this endpoint
 
 **Option B — OpenAI Vision:**
-- Requires a separate **`OPENAI_API_KEY`**
+- Requires a separate **`VISION_API_KEY`**
 - Set `VISION_API_PROVIDER=openai` and `VISION_API_KEY=sk-...`
 - Supports any OpenAI-compatible vision endpoint via `VISION_API_URL`
 
 > [!NOTE]
-> **Kimi and Azure Anthropic (Claude) are left untouched** — they support vision natively, so images pass through directly without conversion.
+> **Kimi, MiniMax M3, MiMo multimodal models, Azure Anthropic (Claude), and allowlisted visual GLM models are left untouched** — they support vision natively, so images pass through directly without conversion.
 >
 > **Azure OpenAI (`gpt-general` alias)** also supports vision natively and images reach the proxy without issue — the alias name does not match Cursor's `gpt-5.x` validation pattern.
 >
