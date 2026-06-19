@@ -23,6 +23,7 @@ Complete reference of all environment variables grouped by category.
 | `MINIMAX_API_KEY` | For MiniMax | Upstream MiniMax API key (also reused for the default `minimax_vl` vision backend) |
 | `MIMO_API_KEY` | For MiMo | Upstream Xiaomi MiMo API key |
 | `GLM_API_KEY` | For GLM | Upstream ZHIPU AI / Z.AI API key |
+| `GLM_REASONING_EFFORT` | No | GLM-5.2+ reasoning effort: `max` (default), `xhigh`, `high`, `medium`, `low`, `minimal`, `none`. Stripped automatically for older GLM models. Overrides any client-sent value. |
 
 ---
 

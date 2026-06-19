@@ -107,6 +107,7 @@ Both use the same `MIMO_API_KEY` env var and `/v1/chat/completions` path. One de
 |---|---|
 | **Reasoning field** | `reasoning_content` (string, accumulated per delta) |
 | **Request injection** | `thinking: { type: "enabled", clear_thinking: false }` when omitted |
+| **Reasoning effort** | `GLM_REASONING_EFFORT` → `max` (default), `xhigh`, `high`, `medium`, `low`, `minimal`, `none`. GLM-5.2+ only. |
 | **Vision support** | `glm-5.2` uses the vision bridge; allowlisted visual GLM models such as `glm-5v-turbo` are forwarded natively |
 | **Default model** | `glm-5.2` |
 | **Placeholder on KV miss** | None. The proxy leaves prior assistant content unchanged and sets `thinking.clear_thinking: true` for that request |
@@ -128,6 +129,29 @@ directly rather than adding `/v1`.
 - Unsupported forced-tool choices are coerced to `auto`; `tool_choice: "none"` removes tools so the model cannot call them.
 - Streaming tool requests get `tool_stream: true` when omitted.
 - Officially supported Chat Completions parameters are preserved; unsupported extras are stripped.
+
+### Reasoning effort (GLM-5.2+)
+
+Per [Z.AI docs](https://docs.z.ai/guides/overview/concept-param), GLM-5.2+
+accepts a `reasoning_effort` parameter that controls chain-of-thought depth
+when `thinking.type === "enabled"`. The proxy resolves it as follows
+(precedence highest first):
+
+1. `GLM_REASONING_EFFORT` env var — when set to one of `max`, `xhigh`, `high`,
+   `medium`, `low`, `minimal`, `none`.
+2. Client-sent `reasoning_effort` — when it is in the allowed set.
+3. Default `max`.
+
+Invalid client values are coerced to `max` and logged once via the
+`GLM_INVALID_EFFORT` diagnostic. For older GLM models (4.5/4.6/4.7/5/5.1) any
+client-sent `reasoning_effort` is deleted before forwarding so the upstream
+does not reject the request.
+
+> [!NOTE]
+> Upstream compatibility mappings (per Z.AI docs): `xhigh` is treated as
+> `max`, `medium`/`low` as `high`, and `none`/`minimal` cause the model to
+> skip thinking entirely. The proxy passes the value through verbatim; the
+> mapping happens upstream.
 
 ### Preserved thinking
 
