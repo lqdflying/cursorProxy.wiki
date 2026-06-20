@@ -24,7 +24,8 @@ Complete reference of all environment variables grouped by category.
 | `MIMO_API_KEY` | For MiMo | Upstream Xiaomi MiMo API key |
 | `GLM_API_KEY` | For GLM | Upstream ZHIPU AI / Z.AI API key |
 | `FIREWORKS_API_KEY` | For Fireworks AI | Upstream Fireworks API key |
-| `GLM_REASONING_EFFORT` | No | GLM-5.2+ reasoning effort: `max` (default), `xhigh`, `high`, `medium`, `low`, `minimal`, `none`. Stripped automatically for older GLM models. Overrides any client-sent value. |
+| `GLM_REASONING_EFFORT` | No | Native GLM (provider `glm`) GLM-5.2+ reasoning effort: `max` (default), `xhigh`, `high`, `medium`, `low`, `minimal`, `none`. Stripped automatically for older GLM models. Overrides any client-sent value. |
+| `FIREWORKS_GLM_REASONING_EFFORT` | No | Fireworks-hosted GLM 5.2+ reasoning effort: `max` (default), `xhigh`, `high`, `medium`, `low`, `none`. Independent of `GLM_REASONING_EFFORT`. Overrides any client-sent value. |
 
 ---
 
