@@ -199,13 +199,13 @@ Fireworks expects model IDs in the `accounts/fireworks/models/<name>` format. Th
 
 ### GLM 5.2 reasoning effort
 
-Fireworks-hosted GLM 5.2+ (`accounts/fireworks/models/glm-5p2`) supports graded reasoning via `reasoning_effort`. The proxy resolves the effort before forwarding with precedence:
+Fireworks-hosted GLM 5.2 (`accounts/fireworks/models/glm-5p2`) supports graded reasoning via `reasoning_effort`. The proxy resolves the effort before forwarding with precedence:
 
 1. `FIREWORKS_GLM_REASONING_EFFORT` env var — when set to one of `max`, `xhigh`, `high`, `medium`, `low`, `none`.
-2. Client-sent `reasoning_effort` — when it is in the allowed set.
+2. Client-sent `reasoning_effort` — allowed values are strings (`max`, `xhigh`, `high`, `medium`, `low`, `none`), booleans (`false` → `none`, `true` → `medium`), and positive integers (preserved as a hard token budget).
 3. Default `max`.
 
-Allowed values mirror the Fireworks/DeepSeek-V4 effort mechanism: `max`, `xhigh`, `high`, `medium`, `low`, `none`. `minimal` is intentionally omitted because it is not a valid Fireworks effort level. Invalid client values are coerced to `max` and logged via the `FIREWORKS_GLM_INVALID_EFFORT` diagnostic. Older Fireworks GLM models (4.x, 5, 5.1) and non-GLM Fireworks models pass through unchanged. This is independent of the native GLM provider's `GLM_REASONING_EFFORT` setting.
+`minimal` is intentionally omitted because it is not a valid Fireworks effort level. Invalid client values are coerced to `max` and logged via the `FIREWORKS_GLM_INVALID_EFFORT` diagnostic. The handling is scoped to the documented Fireworks GLM 5.2 IDs only; older Fireworks GLM models, non-GLM Fireworks models, and future/unverified GLM versions pass through unchanged. This is independent of the native GLM provider's `GLM_REASONING_EFFORT` setting.
 
 ### Behavior summary
 
