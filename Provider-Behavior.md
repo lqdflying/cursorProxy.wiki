@@ -176,6 +176,41 @@ See [[Azure]] for detailed Azure configuration, alias setup, and troubleshooting
 
 ---
 
+## Fireworks AI
+
+Fireworks hosts open-source models (Kimi K2p7, DeepSeek, GLM 5p2, etc.) via an OpenAI-compatible API. The proxy passes requests through with minimal changes — no body sanitization, no vision bridge, and no SSE mapping. Reasoning caching and re-injection work the same as for DeepSeek/Kimi/GLM (using `reasoning_content`).
+
+### Provider disambiguation
+
+Some models are available on both Fireworks and their original provider. The `fireworks/` model prefix selects Fireworks:
+
+| Client model ID | Routes to |
+|---|---|
+| `cursorproxy/fireworks/kimi-k2p7-code` | Fireworks AI |
+| `cursorproxy/kimi-k2.7-code` | Moonshot / Kimi (unchanged) |
+| `cursorproxy/fireworks/deepseek-v3p2` | Fireworks AI |
+| `cursorproxy/deepseek-chat` | DeepSeek (unchanged) |
+| `cursorproxy/fireworks/glm-5p2` | Fireworks AI |
+| `cursorproxy/glm-5.2` | GLM / ZHIPU AI (unchanged) |
+
+### Model ID mapping
+
+Fireworks expects model IDs in the `accounts/fireworks/models/<name>` format. The proxy rewrites `fireworks/<name>` → `accounts/fireworks/models/<name>` before forwarding. **Bare model names** sent via `/fireworks/v1` without the `fireworks/` prefix (e.g. `model: "kimi-k2p7-code"`) are also wrapped automatically. **Custom model IDs** (`accounts/<account>/models/<model>`) and fully qualified Fireworks model IDs are preserved as-is and automatically routed to the Fireworks provider. The response `model` field is restored to `cursorproxy/fireworks/<name>` so clients see the model they asked for.
+
+### Behavior summary
+
+| Feature | Detail |
+|---|---|
+| **Reasoning bridge** | Applied for reasoning-capable model families (DeepSeek, Kimi, GLM, MiniMax, Qwen, GPT-OSS), regardless of account prefix. **Explicit preservation** (`reasoning_history: "preserved"` or `thinking.keep: "all"` with `thinking.type: "enabled"`) enables injection for any custom-named model. Ordinary models without the family prefix or explicit preservation skip injection. Caches are scoped per model. **Hit-only restoration:** no placeholder on cache miss. **Reasoning-disabled skip:** `reasoning_history: "disabled"`, `reasoning_effort: "none"` or `false`, `thinking.type: "disabled"`, or model suffix `-no-thinking`. **Interleaved mode:** explicit `"interleaved"` or model-default interleaved (Kimi K2p0–K2p6 / K2.0–K2.6, GLM 4.x / 4p_x, MiniMax M2, DeepSeek V4) skips injection on user-ending requests and limits tool-ending requests to turns after the last user message. `reasoning_history: null` is treated the same as omitted. |
+| **Vision bridge** | Not applied — most Fireworks-hosted models support vision natively |
+| **Body sanitization** | None — Fireworks is fully OpenAI-compatible, pure passthrough |
+| **Thinking injection** | Not applied — models manage their own thinking configuration |
+| **Default model** | None — model must always be specified |
+| **Auth header** | `Authorization: Bearer <FIREWORKS_API_KEY>` |
+| **Upstream docs** | [Fireworks AI Docs](https://docs.fireworks.ai) |
+
+---
+
 ## Summary Table
 
 | Provider | Reasoning field | Stream update | Vision | Thinking injection |
@@ -188,3 +223,4 @@ See [[Azure]] for detailed Azure configuration, alias setup, and troubleshooting
 | GLM | `reasoning_content` (string) | Accumulate | Bridge for `glm-5.2`; native for visual GLM allowlist | `{ type: "enabled", clear_thinking: false }` when omitted |
 | Azure OpenAI | — | — | Native | — |
 | Azure Anthropic | — | — | Native | — |
+| Fireworks AI | `reasoning_content` (string) | Accumulate | Native | — |

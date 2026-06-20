@@ -23,6 +23,7 @@ Complete reference of all environment variables grouped by category.
 | `MINIMAX_API_KEY` | For MiniMax | Upstream MiniMax API key (also reused for the default `minimax_vl` vision backend) |
 | `MIMO_API_KEY` | For MiMo | Upstream Xiaomi MiMo API key |
 | `GLM_API_KEY` | For GLM | Upstream ZHIPU AI / Z.AI API key |
+| `FIREWORKS_API_KEY` | For Fireworks AI | Upstream Fireworks API key |
 | `GLM_REASONING_EFFORT` | No | GLM-5.2+ reasoning effort: `max` (default), `xhigh`, `high`, `medium`, `low`, `minimal`, `none`. Stripped automatically for older GLM models. Overrides any client-sent value. |
 
 ---
@@ -36,6 +37,7 @@ Complete reference of all environment variables grouped by category.
 | `UPSTREAM_MINIMAX` | `https://api.minimax.io` | Override MiniMax base URL |
 | `UPSTREAM_MIMO` | `https://api.xiaomimimo.com` | Override MiMo base URL. Token Plan: `https://token-plan-cn.xiaomimimo.com` |
 | `UPSTREAM_GLM` | `https://open.bigmodel.cn/api/coding/paas/v4` | Override GLM Coding Plan base URL. Set `https://api.z.ai/api/coding/paas/v4` for the global Z.AI endpoint |
+| `UPSTREAM_FIREWORKS` | `https://api.fireworks.ai/inference` | Override Fireworks AI base URL |
 
 > [!NOTE]
 > Each `UPSTREAM_*` value is the upstream **base URL**. Before forwarding, the proxy sets `Host` to that URL's hostname. Azure Foundry Kimi is the exception: `Host` comes from the fully resolved request URL. GLM uses the Coding Plan base without a `/v1` segment; the proxy appends `/chat/completions` directly.

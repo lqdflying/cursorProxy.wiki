@@ -1,6 +1,6 @@
 # cursorProxy — Multi-Provider Reasoning & Vision Proxy
 
-A lightweight proxy for **DeepSeek**, **Kimi**, **MiniMax**, **Xiaomi MiMo**, **GLM / ZHIPU AI**, and **Azure Foundry** APIs, deployable on Vercel, Docker, and EdgeOne Pages.
+A lightweight proxy for **DeepSeek**, **Kimi**, **MiniMax**, **Xiaomi MiMo**, **GLM / ZHIPU AI**, **Fireworks AI**, and **Azure Foundry** APIs, deployable on Vercel, Docker, and EdgeOne Pages.
 
 **Reasoning bridge:** For DeepSeek, Kimi, MiMo, and GLM, it **caches `reasoning_content` by conversation position and injects it back into subsequent requests**. Kimi K2.7 Code (`kimi-k2.7-code`) always requires this round-trip for multi-turn and tool loops; the proxy also sanitizes K2.x requests (sampling params, `tool_choice`, `thinking`) in shared `lib/` code used by Vercel, EdgeOne, and Docker. For MiniMax, it enables `reasoning_split` and bridges `reasoning_details` the same way.
 
