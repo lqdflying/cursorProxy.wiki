@@ -233,4 +233,4 @@ Fireworks-hosted GLM 5.2 (`accounts/fireworks/models/glm-5p2`) supports graded r
 | GLM | `reasoning_content` (string) | Accumulate | Bridge for `glm-5.2`; native for visual GLM allowlist | `{ type: "enabled", clear_thinking: false }` when omitted |
 | Azure OpenAI | — | — | Native | — |
 | Azure Anthropic | — | — | Native | — |
-| Fireworks AI | `reasoning_content` (string) | Accumulate | Native | GLM 5.2+: `reasoning_effort` resolved to `max` by default; otherwise none |
+| Fireworks AI | `reasoning_content` (string) | Accumulate | Native | GLM 5.2: `reasoning_effort` resolved to `max` by default; otherwise none |
