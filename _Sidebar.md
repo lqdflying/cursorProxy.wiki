@@ -8,6 +8,7 @@
 **Providers**
 - [Provider Behavior](Provider-Behavior)
 - [Azure](Azure)
+- [Compatible Providers](Compatible-Providers)
 
 **Reference**
 - [Architecture](Architecture)

@@ -29,6 +29,24 @@ Complete reference of all environment variables grouped by category.
 
 ---
 
+## Compatible Providers
+
+| Variable | Required | Description |
+|---|---|---|
+| `OPENAICOMPAT_API_KEY` | For OpenAI-compatible | API key sent as `Authorization: Bearer` |
+| `UPSTREAM_OPENAICOMPAT` | No | Base URL. Default: `https://api.openai.com` |
+| `OPENAICOMPAT_DEFAULT_MODEL` | No | Default model when client omits it (e.g. `gpt-5.5`) |
+| `OPENAICOMPAT_REASONING_CACHE` | No | `true` to enable reasoning bridge caching (default: off) |
+| `ANTHROPICCOMPAT_API_KEY` | For Anthropic-compatible | API key |
+| `UPSTREAM_ANTHROPICCOMPAT` | No | Base URL. Default: `https://api.anthropic.com` |
+| `ANTHROPICCOMPAT_AUTH_MODE` | No | `api-key` (default, sends `x-api-key`) or `bearer` (sends `Authorization: Bearer`) |
+| `ANTHROPICCOMPAT_DEFAULT_MODEL` | No | Default model when client omits it (e.g. `claude-sonnet-4-6`) |
+| `ANTHROPICCOMPAT_THINKING_CACHE` | No | `true` to enable Claude thinking block caching (default: off) |
+
+See [[Compatible Providers]] for detailed usage.
+
+---
+
 ## Upstream Base URLs
 
 | Variable | Default | Description |

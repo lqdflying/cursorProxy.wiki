@@ -221,6 +221,78 @@ Fireworks-hosted GLM 5.2 (`accounts/fireworks/models/glm-5p2`) supports two effe
 
 ---
 
+## OpenAI-Compatible (`openaicompat`)
+
+A generic passthrough provider for any endpoint speaking the OpenAI Chat Completions API. No body sanitization, no thinking injection, no vision bridge. Use `compatible-gpt-5.5` model aliases for Cursor model picker routing, or send requests directly to `/openaicompat/v1/chat/completions`.
+
+### Model aliases
+
+| Cursor model picker | Sent upstream as | Response model |
+|---|---|---|
+| `compatible-gpt-5.5` | `gpt-5.5` | `cursorproxy/compatible-gpt-5.5` |
+
+### Configuration
+
+| Env Var | Purpose |
+|---|---|
+| `OPENAICOMPAT_API_KEY` | API key — sent as `Authorization: Bearer <key>` |
+| `UPSTREAM_OPENAICOMPAT` | Base URL (default: `https://api.openai.com`) |
+| `OPENAICOMPAT_DEFAULT_MODEL` | Default model when client omits it |
+| `OPENAICOMPAT_REASONING_CACHE` | Set to `true` to enable reasoning bridge caching (opt-in) |
+
+### Behavior summary
+
+| Feature | Detail |
+|---|---|
+| **Reasoning bridge** | Off by default. Set `OPENAICOMPAT_REASONING_CACHE=true` to enable. |
+| **Vision bridge** | Not applied — upstream handles vision natively |
+| **Body sanitization** | None — pure passthrough |
+| **Thinking injection** | None |
+| **Auth header** | `Authorization: Bearer <OPENAICOMPAT_API_KEY>` |
+
+---
+
+## Anthropic-Compatible (`anthropiccompat`)
+
+A generic passthrough provider for any endpoint speaking the Anthropic Messages API. Supports dual auth mode. Anthropic Messages API responses are automatically converted to OpenAI Chat Completions format (same transform as Azure Anthropic).
+
+### Model aliases
+
+| Cursor model picker | Sent upstream as | Response model |
+|---|---|---|
+| `compatible-claude-sonnet-4-6` | `claude-sonnet-4-6` | `cursorproxy/compatible-claude-sonnet-4-6` |
+| `compatible-claude-opus-4-6` | `claude-opus-4-6` | `cursorproxy/compatible-claude-opus-4-6` |
+
+### Auth modes
+
+| `ANTHROPICCOMPAT_AUTH_MODE` | Header sent upstream |
+|---|---|
+| `api-key` (default) | `x-api-key: <key>` + `anthropic-version: 2023-06-01` |
+| `bearer` | `Authorization: Bearer <key>` |
+
+### Configuration
+
+| Env Var | Purpose |
+|---|---|
+| `ANTHROPICCOMPAT_API_KEY` | API key |
+| `UPSTREAM_ANTHROPICCOMPAT` | Base URL (default: `https://api.anthropic.com`) |
+| `ANTHROPICCOMPAT_AUTH_MODE` | `api-key` (default) or `bearer` |
+| `ANTHROPICCOMPAT_DEFAULT_MODEL` | Default model when client omits it |
+| `ANTHROPICCOMPAT_THINKING_CACHE` | Set to `true` to enable Claude thinking block caching (opt-in) |
+
+### Behavior summary
+
+| Feature | Detail |
+|---|---|
+| **Reasoning bridge** | Not applied |
+| **Thinking cache** | Off by default. Set `ANTHROPICCOMPAT_THINKING_CACHE=true` to enable. |
+| **Vision bridge** | Not applied — upstream handles vision natively |
+| **Body sanitization** | None — passthrough (no Azure whitelist applied) |
+| **Response mapping** | Anthropic Messages → OpenAI Chat Completions (same as Azure Anthropic) |
+| **Auth header** | `x-api-key: <key>` (default) or `Authorization: Bearer <key>` |
+
+---
+
 ## Summary Table
 
 | Provider | Reasoning field | Stream update | Vision | Thinking injection |
@@ -234,3 +306,5 @@ Fireworks-hosted GLM 5.2 (`accounts/fireworks/models/glm-5p2`) supports two effe
 | Azure OpenAI | — | — | Native | — |
 | Azure Anthropic | — | — | Native | — |
 | Fireworks AI | `reasoning_content` (string) | Accumulate | Native | GLM 5.2: `reasoning_effort` resolved to `max` by default; otherwise none |
+| OpenAI-Compatible | — | — | Native | None (passthrough) |
+| Anthropic-Compatible | — | — | Native | None (passthrough; response mapped to OpenAI format) |
