@@ -1,6 +1,6 @@
 # Compatible Providers
 
-cursorProxy includes two generic "compatible" providers that let you route requests to **any** OpenAI- or Anthropic-protocol endpoint. These are passthrough providers — no body sanitization, no thinking injection, no vision bridge — designed for maximum compatibility.
+cursorProxy includes two generic "compatible" providers that let you route requests to **any** OpenAI- or Anthropic-protocol endpoint. `openaicompat` is a thin passthrough (Anthropic-flat tools are normalized to OpenAI `{type:"function", function:{...}}` shape); `anthropiccompat` applies the Anthropic body whitelist to strip OpenAI-only fields. Neither applies thinking injection or vision bridge — designed for maximum compatibility.
 
 ## OpenAI-Compatible (`openaicompat`)
 

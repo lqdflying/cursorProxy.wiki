@@ -223,7 +223,7 @@ Fireworks-hosted GLM 5.2 (`accounts/fireworks/models/glm-5p2`) supports two effe
 
 ## OpenAI-Compatible (`openaicompat`)
 
-A generic passthrough provider for any endpoint speaking the OpenAI Chat Completions API. No body sanitization, no thinking injection, no vision bridge. Use `compatible-gpt-5.5` model aliases for Cursor model picker routing, or send requests directly to `/openaicompat/v1/chat/completions`.
+A generic passthrough provider for any endpoint speaking the OpenAI Chat Completions API. Anthropic-flat tools are normalized to OpenAI `{type:"function", function:{...}}` shape before forwarding; no thinking injection, no vision bridge. Use `compatible-gpt-5.5` model aliases for Cursor model picker routing, or send requests directly to `/openaicompat/v1/chat/completions`.
 
 ### Model aliases
 
@@ -246,7 +246,7 @@ A generic passthrough provider for any endpoint speaking the OpenAI Chat Complet
 |---|---|
 | **Reasoning bridge** | Off by default. Set `OPENAICOMPAT_REASONING_CACHE=true` to enable. |
 | **Vision bridge** | Not applied — upstream handles vision natively |
-| **Body sanitization** | None — pure passthrough |
+| **Body sanitization** | None — pure passthrough. (Anthropic-flat tools `{name, input_schema}` are wrapped to `{type:"function", function:{...}}` before forwarding.) |
 | **Thinking injection** | None |
 | **Auth header** | `Authorization: Bearer <OPENAICOMPAT_API_KEY>` |
 
@@ -287,7 +287,7 @@ A generic passthrough provider for any endpoint speaking the Anthropic Messages 
 | **Reasoning bridge** | Not applied |
 | **Thinking cache** | Off by default. Set `ANTHROPICCOMPAT_THINKING_CACHE=true` to enable. |
 | **Vision bridge** | Not applied — upstream handles vision natively |
-| **Body sanitization** | None — passthrough (no Azure whitelist applied) |
+| **Body sanitization** | Anthropic whitelist applied (strips OpenAI-only fields like `stream_options`; remaps `instructions`→`system`, `reasoning_effort`→`output_config.effort`, `max_completion_tokens`→`max_tokens`). `AZURE_ANTHROPIC_*` env defaults are gated to `azureanthropic` only. |
 | **Response mapping** | Anthropic Messages → OpenAI Chat Completions (same as Azure Anthropic) |
 | **Auth header** | `x-api-key: <key>` (default) or `Authorization: Bearer <key>` |
 
