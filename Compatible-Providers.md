@@ -57,6 +57,8 @@ When enabled, Cursor keeps calling `/v1/chat/completions` as usual, while the pr
 3. **Chains** via `previous_response_id`: the response ID from each turn is persisted to KV under the `oairesp:` namespace; the next turn (same conversation) is trimmed to only the new items and the cached ID is replayed upstream so the model reuses server-side context.
 4. **Maps** the upstream Responses output/SSE back to Chat Completions format for the client.
 
+**Payload shape:** OpenAI-compatible Responses mode preserves official Responses `EasyInputMessage` string content, for example `{role:"user", content:"hello"}`. It intentionally does **not** apply Azure's strict `input_text` / `output_text` content normalization, because some compatible gateways accept string content but fail or time out on Azure-style `content:[{type:"input_text", text:"..."}]` blocks.
+
 **Requirements:**
 
 - A configured KV backend (`REDIS_URL`, `KV_URL`+`KV_TOKEN`, or EdgeOne KV binding). Without KV the proxy still routes to `/v1/responses` but every turn is stateless (full input array, no chaining).
