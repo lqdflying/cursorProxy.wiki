@@ -37,7 +37,44 @@ If your upstream supports `reasoning_content` (e.g. a DeepSeek-compatible endpoi
 OPENAICOMPAT_REASONING_CACHE=true
 ```
 
-This re-injects `reasoning_content` into prior assistant turns on follow-up requests, same as the DeepSeek/Kimi providers.
+This re-injects `reasoning_content` into prior assistant turns on follow-up requests, same as the DeepSeek/Kimi providers. Only effective in the default Chat Completions wire mode; ignored when `OPENAICOMPAT_WIRE_API=responses` (Responses mode handles its own state via `previous_response_id` chaining).
+
+### Responses API Mode
+
+> [!IMPORTANT]
+> This is **server-side conversation-state chaining** via the OpenAI Responses API (`previous_response_id`), **not** `OPENAICOMPAT_REASONING_CACHE` and **not** `prompt_cache_key` hints. It is functionally equivalent to the Azure OpenAI Responses bridge — see [Azure — Server-Side Conversation State](https://github.com/lqdflying/cursorProxy/wiki/Azure#server-side-conversation-state-previous_response_id-chaining).
+
+```bash
+OPENAICOMPAT_WIRE_API=responses
+UPSTREAM_OPENAICOMPAT=https://api.openai.com   # or any Responses-API-compatible endpoint
+OPENAICOMPAT_API_KEY=sk-...
+```
+
+When enabled, Cursor keeps calling `/v1/chat/completions` as usual, while the proxy:
+
+1. **Remaps** the upstream URL to `/v1/responses` (only `chat/completions`; `/models`, `/embeddings`, and other paths pass through unchanged).
+2. **Converts** the inbound Chat Completions `messages` array to a Responses `input` array (including assistant `tool_calls` → `function_call` items and `role: "tool"` → `function_call_output` items). Native `input` arrays pass through as-is.
+3. **Chains** via `previous_response_id`: the response ID from each turn is persisted to KV under the `oairesp:` namespace; the next turn (same conversation) is trimmed to only the new items and the cached ID is replayed upstream so the model reuses server-side context.
+4. **Maps** the upstream Responses output/SSE back to Chat Completions format for the client.
+
+**Requirements:**
+
+- A configured KV backend (`REDIS_URL`, `KV_URL`+`KV_TOKEN`, or EdgeOne KV binding). Without KV the proxy still routes to `/v1/responses` but every turn is stateless (full input array, no chaining).
+- The upstream must actually implement `/v1/responses` with `store: true` and `previous_response_id`. A plain OpenAI-compatible Chat Completions endpoint will 404.
+
+**Lifecycle (per conversation):**
+
+| Turn | KV read key | Upstream request | KV write key |
+|---|---|---|---|
+| 1st turn | (none) | full `input` + `store: true` | `oairesp:conv:<hash(all items)>` = `resp_id_1` |
+| 2nd turn | `oairesp:conv:<hash(items before last assistant)>` | trimmed `input` + `previous_response_id: resp_id_1` | `oairesp:conv:<hash(all items)>` = `resp_id_2` |
+
+**Privacy opt-out:** an explicit `store: false` from the client is honored — no KV lookup, no `previous_response_id`, no KV write. `store: false` + `background: true` is rejected with `400 store_background_conflict` (background responses require stored state to resume).
+
+**Cache scope:** keys are scoped by `openaicompat:v1:<normalized upstream base URL>:<resolved model>:<user hash>` so different upstream endpoints, models, and users never collide. The normalized base URL keeps the origin + path (with trailing slashes and `/v1` stripped), so path-based gateways (`https://gw/tenantA/v1` vs `https://gw/tenantB/v1`) get distinct buckets.
+
+> [!CAUTION]
+> The KV prefix is `oairesp:` — distinct from Azure's `azresp:`. The two providers never share response IDs even when they share a KV backend.
 
 ---
 
@@ -108,7 +145,8 @@ To add custom aliases, edit `COMPATIBLE_MODEL_ALIASES` in `lib/models.js`.
 | `OPENAICOMPAT_API_KEY` | `openaicompat` | API key (sent as `Authorization: Bearer`) |
 | `UPSTREAM_OPENAICOMPAT` | `openaicompat` | Base URL (default: `https://api.openai.com`) |
 | `OPENAICOMPAT_DEFAULT_MODEL` | `openaicompat` | Default model when client omits it |
-| `OPENAICOMPAT_REASONING_CACHE` | `openaicompat` | `true` to enable reasoning bridge (default: off) |
+| `OPENAICOMPAT_REASONING_CACHE` | `openaicompat` | `true` to enable reasoning bridge (default: off; chat mode only) |
+| `OPENAICOMPAT_WIRE_API` | `openaicompat` | `chat` (default) or `responses` — selects wire format + chaining |
 | `ANTHROPICCOMPAT_API_KEY` | `anthropiccompat` | API key |
 | `UPSTREAM_ANTHROPICCOMPAT` | `anthropiccompat` | Base URL (default: `https://api.anthropic.com`) |
 | `ANTHROPICCOMPAT_AUTH_MODE` | `anthropiccompat` | `api-key` (default) or `bearer` |

@@ -36,7 +36,8 @@ Complete reference of all environment variables grouped by category.
 | `OPENAICOMPAT_API_KEY` | For OpenAI-compatible | API key sent as `Authorization: Bearer` |
 | `UPSTREAM_OPENAICOMPAT` | No | Base URL. Default: `https://api.openai.com` |
 | `OPENAICOMPAT_DEFAULT_MODEL` | No | Default model when client omits it (e.g. `gpt-5.5`) |
-| `OPENAICOMPAT_REASONING_CACHE` | No | `true` to enable reasoning bridge caching (default: off) |
+| `OPENAICOMPAT_REASONING_CACHE` | No | `true` to enable reasoning bridge caching (default: off). Chat Completions mode only — ignored when `OPENAICOMPAT_WIRE_API=responses` |
+| `OPENAICOMPAT_WIRE_API` | No | `chat` (default) or `responses`. Selects the upstream wire format. `responses` routes `/v1/chat/completions` to upstream `/v1/responses` and enables `previous_response_id` state chaining via KV. Requires a KV backend. Invalid values fall back to `chat`. See [Compatible Providers — Responses API Mode](https://github.com/lqdflying/cursorProxy/wiki/Compatible-Providers#responses-api-mode) |
 | `ANTHROPICCOMPAT_API_KEY` | For Anthropic-compatible | API key |
 | `UPSTREAM_ANTHROPICCOMPAT` | No | Base URL. Default: `https://api.anthropic.com` |
 | `ANTHROPICCOMPAT_AUTH_MODE` | No | `api-key` (default, sends `x-api-key`) or `bearer` (sends `Authorization: Bearer`) |

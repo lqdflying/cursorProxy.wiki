@@ -86,13 +86,14 @@ Reasoning helpers live in `lib/reasoning.js`, **not** `api/proxy.js`. If the new
 
 ## KV Caching Rules
 
-The proxy uses four distinct KV key prefixes (all defined in `lib/cache.js`). Mixing them up — or changing the hash input of one without bumping its scope — silently breaks the corresponding feature.
+The proxy uses five distinct KV key prefixes (all defined in `lib/cache.js`). Mixing them up — or changing the hash input of one without bumping its scope — silently breaks the corresponding feature.
 
 | Prefix | Purpose | Hash function | Scope |
 |---|---|---|---|
 | `conv:<sha…>` | Reasoning bridge for DeepSeek / Kimi / MiniMax / MiMo / GLM | `conversationHash()` — raw `JSON.stringify(messages.slice(0, upTo))` | `providerKey + ":" + apiKeyHash` |
 | `claude_thinking:asst:<sha…>` | Claude adaptive-thinking cache (Azure Anthropic) | `"claude_thinking:" + normalizedConversationHash()` — `normalizedConversationHash` uses typed-canonical content (`{t}`, `{i}`, `{u}`, `{r}`) so format mutations between turns don't break the key. The `asst:` sub-prefix comes from the hash function's own prefix; the full KV key is always `claude_thinking:asst:<sha>`. | `providerKey + ":" + apiKeyHash` |
 | `azresp:conv:<sha…>` | Azure OpenAI `previous_response_id` chaining | `conversationHash()` of the full input array | `providerKey + ":" + AZURE_OPENAI_RESPONSE_CACHE_VERSION + ":" + resourceOrEndpoint + ":" + resolvedDeployment + ":" + apiKeyHash`. The resource (`AZURE_OPENAI_ENDPOINT \|\| AZURE_FOUNDRY_RESOURCE`) and the resolved deployment name are both included so retargeting an alias like `gpt-general`, switching deployments mid-conversation, or rotating the Azure resource each yield a fresh cache bucket — no stale `previous_response_id` is ever replayed against a deployment/resource that no longer holds it. The version tag (`v7` as of v2.3.5) lets a deploy invalidate orphaned IDs wholesale without touching reasoning caches. |
+| `oairesp:conv:<sha…>` | OpenAI-compatible Responses mode (`OPENAICOMPAT_WIRE_API=responses`) `previous_response_id` chaining | `conversationHash()` of the full input array (same hash function as `azresp:`, distinct prefix) | `"openaicompat" + ":" + OPENAICOMPAT_RESPONSE_CACHE_VERSION + ":" + upstreamBase + ":" + resolvedModel + ":" + apiKeyHash`. `upstreamBase` is the normalized upstream base URL (origin + path, trailing slashes and trailing `/v1` stripped — **not** hostname only, so path-based gateways like `https://gw/tenantA/v1` vs `/tenantB/v1` don't collide). The version tag (`v1`) is distinct from Azure's `v7` so a deploy can invalidate one without touching the other. |
 | `img:<sha…>` | Vision-bridge image-description cache | `sha256ImageHash()` over the data URI / URL | (none — image content is identity) |
 
 > [!CAUTION]

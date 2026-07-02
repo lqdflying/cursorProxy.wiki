@@ -236,17 +236,19 @@ A generic passthrough provider for any endpoint speaking the OpenAI Chat Complet
 | Env Var | Purpose |
 |---|---|
 | `OPENAICOMPAT_API_KEY` | API key — sent as `Authorization: Bearer <key>` |
-| `UPSTREAM_OPENAICOMPAT` | Base URL (default: `https://api.openai.com`) |
+| `UPSTREAM_OPENAICOMPAT` | Base URL (default: `https://api.openai.com`). A trailing `/v1` is tolerated. |
 | `OPENAICOMPAT_DEFAULT_MODEL` | Default model when client omits it |
-| `OPENAICOMPAT_REASONING_CACHE` | Set to `true` to enable reasoning bridge caching (opt-in) |
+| `OPENAICOMPAT_REASONING_CACHE` | Set to `true` to enable reasoning bridge caching (opt-in; chat mode only) |
+| `OPENAICOMPAT_WIRE_API` | `chat` (default) or `responses` — selects wire format. `responses` routes to upstream `/v1/responses` and enables `previous_response_id` chaining via KV. See [Compatible Providers — Responses API Mode](https://github.com/lqdflying/cursorProxy/wiki/Compatible-Providers#responses-api-mode). |
 
 ### Behavior summary
 
 | Feature | Detail |
 |---|---|
-| **Reasoning bridge** | Off by default. Set `OPENAICOMPAT_REASONING_CACHE=true` to enable. |
+| **Reasoning bridge** | Off by default. Set `OPENAICOMPAT_REASONING_CACHE=true` to enable (Chat Completions mode only). |
 | **Vision bridge** | Not applied — upstream handles vision natively |
-| **Body sanitization** | None — pure passthrough. (Anthropic-flat tools `{name, input_schema}` are wrapped to `{type:"function", function:{...}}` before forwarding.) |
+| **Body sanitization** | Chat mode: pure passthrough (Anthropic-flat tools `{name, input_schema}` are wrapped to `{type:"function", function:{...}}`). Responses mode: full Responses API sanitization (allowlist, `max_tokens`→`max_output_tokens`, `reasoning_effort`→`reasoning.effort`). |
+| **Responses API mode** | Opt-in via `OPENAICOMPAT_WIRE_API=responses`. Routes to upstream `/v1/responses`, converts `messages`→`input`, chains via `previous_response_id` under the `oairesp:` KV namespace. Requires KV backend. |
 | **Thinking injection** | None |
 | **Auth header** | `Authorization: Bearer <OPENAICOMPAT_API_KEY>` |
 
@@ -306,5 +308,5 @@ A generic passthrough provider for any endpoint speaking the Anthropic Messages 
 | Azure OpenAI | — | — | Native | — |
 | Azure Anthropic | — | — | Native | — |
 | Fireworks AI | `reasoning_content` (string) | Accumulate | Native | GLM 5.2: `reasoning_effort` resolved to `max` by default; otherwise none |
-| OpenAI-Compatible | — | — | Native | None (passthrough) |
+| OpenAI-Compatible | — | — | Native | None (passthrough). `WIRE_API=responses` enables `previous_response_id` chaining via `oairesp:` KV |
 | Anthropic-Compatible | — | — | Native | None (passthrough; response mapped to OpenAI format) |
