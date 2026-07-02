@@ -61,6 +61,8 @@ When enabled, Cursor keeps calling `/v1/chat/completions` as usual, while the pr
 
 **Tool compatibility retry:** Cursor may send many Chat Completions function tools plus a native Responses `custom` `apply_patch` tool. Some compatible gateways accept each shape alone but return `502` when both are mixed. If the first upstream call fails with a 5xx, cursorProxy retries once with the native `custom`/`apply_patch` tool omitted and logs `OAI_TOOL_FALLBACK_RETRY`. Existing function tools are preserved; the retry is a compatibility degradation path for gateways that reject the richer mixed Responses tool set.
 
+**State compatibility retry:** Some gateways support POST `/v1/responses` but reject HTTP `previous_response_id`, returning `previous_response_id is only supported on Responses WebSocket v2`. When that exact error is seen, cursorProxy retries once stateless with the full input array, logs `OAI_PREV_RESP_UNSUPPORTED_RETRY`, disables the response-ID write for that retry, and marks the upstream/model/user scope stateless-only for the current process (`OAI_PREV_RESP_UNSUPPORTED_SKIP`). This keeps Cursor working, but that gateway is not getting Codex-style HTTP response-ID cache chaining.
+
 **Requirements:**
 
 - A configured KV backend (`REDIS_URL`, `KV_URL`+`KV_TOKEN`, or EdgeOne KV binding). Without KV the proxy still routes to `/v1/responses` but every turn is stateless (full input array, no chaining).
