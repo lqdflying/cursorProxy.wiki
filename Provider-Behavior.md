@@ -248,7 +248,7 @@ A generic passthrough provider for any endpoint speaking the OpenAI Chat Complet
 | **Reasoning bridge** | Off by default. Set `OPENAICOMPAT_REASONING_CACHE=true` to enable (Chat Completions mode only). |
 | **Vision bridge** | Not applied — upstream handles vision natively |
 | **Body sanitization** | Chat mode: pure passthrough (Anthropic-flat tools `{name, input_schema}` are wrapped to `{type:"function", function:{...}}`). Responses mode: Responses API sanitization (allowlist, `max_tokens`→`max_output_tokens`, `reasoning_effort`→`reasoning.effort`) while preserving string message content. Azure-only `input_text` / `output_text` normalization is not applied. |
-| **Responses API mode** | Opt-in via `OPENAICOMPAT_WIRE_API=responses`. Routes to upstream `/v1/responses`, converts `messages`→`input`, chains via `previous_response_id` under the `oairesp:` KV namespace. Requires KV backend. |
+| **Responses API mode** | Opt-in via `OPENAICOMPAT_WIRE_API=responses`. Routes to upstream `/v1/responses`, converts `messages`→`input`, chains via `previous_response_id` under the `oairesp:` KV namespace. If a mixed function-tool + native custom-tool request gets an upstream 5xx, retries once without native `custom`/`apply_patch` tools. Requires KV backend. |
 | **Thinking injection** | None |
 | **Auth header** | `Authorization: Bearer <OPENAICOMPAT_API_KEY>` |
 

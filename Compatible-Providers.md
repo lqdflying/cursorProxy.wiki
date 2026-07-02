@@ -59,6 +59,8 @@ When enabled, Cursor keeps calling `/v1/chat/completions` as usual, while the pr
 
 **Payload shape:** OpenAI-compatible Responses mode preserves official Responses `EasyInputMessage` string content, for example `{role:"user", content:"hello"}`. It intentionally does **not** apply Azure's strict `input_text` / `output_text` content normalization, because some compatible gateways accept string content but fail or time out on Azure-style `content:[{type:"input_text", text:"..."}]` blocks.
 
+**Tool compatibility retry:** Cursor may send many Chat Completions function tools plus a native Responses `custom` `apply_patch` tool. Some compatible gateways accept each shape alone but return `502` when both are mixed. If the first upstream call fails with a 5xx, cursorProxy retries once with the native `custom`/`apply_patch` tool omitted and logs `OAI_TOOL_FALLBACK_RETRY`. Existing function tools are preserved; the retry is a compatibility degradation path for gateways that reject the richer mixed Responses tool set.
+
 **Requirements:**
 
 - A configured KV backend (`REDIS_URL`, `KV_URL`+`KV_TOKEN`, or EdgeOne KV binding). Without KV the proxy still routes to `/v1/responses` but every turn is stateless (full input array, no chaining).
