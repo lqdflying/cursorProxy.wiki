@@ -100,7 +100,7 @@ See [[Azure]] for detailed Azure configuration.
 > If **none** of `REDIS_URL`, `KV_URL`+`KV_TOKEN`, or an EdgeOne Pages KV binding are set, the proxy still runs but **all KV-backed features are disabled**:
 >
 > - Multi-turn reasoning quality degrades on DeepSeek / Kimi / MiMo / MiniMax / GLM (some providers can return 400)
-> - Azure OpenAI `previous_response_id` chaining falls back to stateless mode
+> - Azure OpenAI and OpenAI-compatible Responses-mode `previous_response_id` chaining falls back to stateless mode
 > - Claude adaptive thinking regenerated from scratch every turn
 > - Vision descriptions recomputed on every paste
 
