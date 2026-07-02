@@ -39,6 +39,42 @@ OPENAICOMPAT_REASONING_CACHE=true
 
 This re-injects `reasoning_content` into prior assistant turns on follow-up requests, same as the DeepSeek/Kimi providers. Only effective in the default Chat Completions wire mode; ignored when `OPENAICOMPAT_WIRE_API=responses` (Responses mode handles its own state via `previous_response_id` chaining).
 
+### Chat Completions Cache Facade
+
+Use this for raw Chat Completions gateways that expose cache-hit usage counters but do not support real `/v1/responses` continuation. Cursor keeps calling `/v1/chat/completions`, and the proxy keeps forwarding upstream to `/v1/chat/completions`.
+
+```bash
+OPENAICOMPAT_WIRE_API=chat
+OPENAICOMPAT_CHAT_CACHE_MODE=facade
+UPSTREAM_OPENAICOMPAT=https://your-gateway.example/v1
+OPENAICOMPAT_API_KEY=sk-...
+```
+
+When enabled, the proxy:
+
+1. **Keeps raw Chat wire format:** no `messages` → `input` conversion, no `previous_response_id`, no KV response-ID chain, and no message trimming.
+2. **Forces stream usage upstream:** streaming requests get `stream_options.include_usage=true` so cache-hit usage chunks can be observed.
+3. **Normalizes cache-hit usage:** provider-specific counters such as `usage.cached_tokens`, `usage.prompt_cache_hit_tokens`, `usage.input_tokens_details.cached_tokens`, `choices[].usage.cached_tokens`, or `timings.cache_n` are exposed as `usage.prompt_tokens_details.cached_tokens`.
+
+This mode is accounting/visibility only. It does not create cache hits by itself; the upstream gateway must implement its own prompt cache behavior.
+
+### Safe Dual Cache Configuration
+
+You may set both cache-mode env vars in one deployment and switch only `OPENAICOMPAT_WIRE_API`:
+
+```bash
+OPENAICOMPAT_CHAT_CACHE_MODE=facade
+OPENAICOMPAT_CACHE_HIT_MODE=sub2api
+
+# Use raw Chat Completions facade:
+OPENAICOMPAT_WIRE_API=chat
+
+# Or use Responses/sub2api chaining:
+OPENAICOMPAT_WIRE_API=responses
+```
+
+The code gates each mode by wire API. `OPENAICOMPAT_CHAT_CACHE_MODE=facade` is ignored in Responses mode, and `OPENAICOMPAT_CACHE_HIT_MODE=sub2api` is ignored in Chat mode.
+
 ### Responses API Mode
 
 > [!IMPORTANT]
@@ -47,6 +83,7 @@ This re-injects `reasoning_content` into prior assistant turns on follow-up requ
 ```bash
 OPENAICOMPAT_WIRE_API=responses
 OPENAICOMPAT_CACHE_HIT_MODE=sub2api             # optional: sub2api-style cache hints
+OPENAICOMPAT_CHAT_CACHE_MODE=facade             # optional; ignored while WIRE_API=responses
 UPSTREAM_OPENAICOMPAT=https://api.openai.com   # or any Responses-API-compatible endpoint
 OPENAICOMPAT_API_KEY=sk-...
 OPENAICOMPAT_REASONING_EFFORT=xhigh            # optional: force reasoning.effort
@@ -163,7 +200,8 @@ To add custom aliases, edit `COMPATIBLE_MODEL_ALIASES` in `lib/models.js`.
 | `OPENAICOMPAT_DEFAULT_MODEL` | `openaicompat` | Default model when client omits it |
 | `OPENAICOMPAT_REASONING_CACHE` | `openaicompat` | `true` to enable reasoning bridge (default: off; chat mode only) |
 | `OPENAICOMPAT_WIRE_API` | `openaicompat` | `chat` (default) or `responses` — selects wire format + chaining |
-| `OPENAICOMPAT_CACHE_HIT_MODE` | `openaicompat` | `default` or `sub2api`; sub2api mode adds prompt cache keys, session anchors, stale-ID cleanup, and unsupported-scope TTLs |
+| `OPENAICOMPAT_CHAT_CACHE_MODE` | `openaicompat` | `passthrough` or `facade`; Chat mode only — normalizes raw Chat cache-hit usage and forces stream usage upstream |
+| `OPENAICOMPAT_CACHE_HIT_MODE` | `openaicompat` | `default` or `sub2api`; Responses mode only — adds prompt cache keys, session anchors, stale-ID cleanup, and unsupported-scope TTLs |
 | `OPENAICOMPAT_REASONING_EFFORT` | `openaicompat` | Responses mode only — force nested `reasoning.effort` |
 | `ANTHROPICCOMPAT_API_KEY` | `anthropiccompat` | API key |
 | `UPSTREAM_ANTHROPICCOMPAT` | `anthropiccompat` | Base URL (default: `https://api.anthropic.com`) |
