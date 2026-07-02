@@ -48,6 +48,7 @@ This re-injects `reasoning_content` into prior assistant turns on follow-up requ
 OPENAICOMPAT_WIRE_API=responses
 UPSTREAM_OPENAICOMPAT=https://api.openai.com   # or any Responses-API-compatible endpoint
 OPENAICOMPAT_API_KEY=sk-...
+OPENAICOMPAT_REASONING_EFFORT=xhigh            # optional: force reasoning.effort
 ```
 
 When enabled, Cursor keeps calling `/v1/chat/completions` as usual, while the proxy:
@@ -58,6 +59,8 @@ When enabled, Cursor keeps calling `/v1/chat/completions` as usual, while the pr
 4. **Maps** the upstream Responses output/SSE back to Chat Completions format for the client.
 
 **Payload shape:** OpenAI-compatible Responses mode preserves official Responses `EasyInputMessage` string content, for example `{role:"user", content:"hello"}`. It intentionally does **not** apply Azure's strict string-to-`input_text` content normalization, because some compatible gateways accept string content but fail or time out on Azure-style `content:[{type:"input_text", text:"..."}]` blocks. If Cursor sends an already-structured content array containing `{type:"text", text:"..."}`, cursorProxy rewrites only that part type to Responses-legal `input_text` / `output_text` before forwarding.
+
+**Reasoning effort:** `OPENAICOMPAT_REASONING_EFFORT` is optional and Responses-mode-only. Allowed values are `none`, `minimal`, `low`, `medium`, `high`, and `xhigh`; when set, it overrides client-sent effort and is forwarded as nested `reasoning.effort`. Invalid values are ignored with a one-time `OPENAICOMPAT_REASONING_EFFORT_INVALID` log. Azure effort env vars do not affect `openaicompat`, and this env var does not affect Azure.
 
 **Tool compatibility retry:** Cursor may send many Chat Completions function tools plus a native Responses `custom` `apply_patch` tool. Some compatible gateways accept each shape alone but return `502` when both are mixed. If the first upstream call fails with a 5xx, cursorProxy retries once with the native `custom`/`apply_patch` tool omitted and logs `OAI_TOOL_FALLBACK_RETRY`. Existing function tools are preserved; the retry is a compatibility degradation path for gateways that reject the richer mixed Responses tool set.
 
@@ -155,6 +158,7 @@ To add custom aliases, edit `COMPATIBLE_MODEL_ALIASES` in `lib/models.js`.
 | `OPENAICOMPAT_DEFAULT_MODEL` | `openaicompat` | Default model when client omits it |
 | `OPENAICOMPAT_REASONING_CACHE` | `openaicompat` | `true` to enable reasoning bridge (default: off; chat mode only) |
 | `OPENAICOMPAT_WIRE_API` | `openaicompat` | `chat` (default) or `responses` — selects wire format + chaining |
+| `OPENAICOMPAT_REASONING_EFFORT` | `openaicompat` | Responses mode only — force nested `reasoning.effort` |
 | `ANTHROPICCOMPAT_API_KEY` | `anthropiccompat` | API key |
 | `UPSTREAM_ANTHROPICCOMPAT` | `anthropiccompat` | Base URL (default: `https://api.anthropic.com`) |
 | `ANTHROPICCOMPAT_AUTH_MODE` | `anthropiccompat` | `api-key` (default) or `bearer` |
