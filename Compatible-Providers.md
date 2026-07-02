@@ -46,6 +46,7 @@ This re-injects `reasoning_content` into prior assistant turns on follow-up requ
 
 ```bash
 OPENAICOMPAT_WIRE_API=responses
+OPENAICOMPAT_CACHE_HIT_MODE=sub2api             # optional: sub2api-style cache hints
 UPSTREAM_OPENAICOMPAT=https://api.openai.com   # or any Responses-API-compatible endpoint
 OPENAICOMPAT_API_KEY=sk-...
 OPENAICOMPAT_REASONING_EFFORT=xhigh            # optional: force reasoning.effort
@@ -62,11 +63,15 @@ When enabled, Cursor keeps calling `/v1/chat/completions` as usual, while the pr
 
 **Reasoning effort:** `OPENAICOMPAT_REASONING_EFFORT` is optional and Responses-mode-only. Allowed values are `none`, `minimal`, `low`, `medium`, `high`, and `xhigh`; when set, it overrides client-sent effort and is forwarded as nested `reasoning.effort`. Invalid values are ignored with a one-time `OPENAICOMPAT_REASONING_EFFORT_INVALID` log. Azure effort env vars do not affect `openaicompat`, and this env var does not affect Azure.
 
+**sub2api cache-hit mode:** `OPENAICOMPAT_CACHE_HIT_MODE=sub2api` is optional and Responses-mode-only. It preserves explicit client `prompt_cache_key`; when missing, it injects a deterministic `compat_cc_<hash>` key for GPT-5/Codex-like models. It also scopes `oairesp:` response-ID chaining by `session_id`, then `conversation_id`, then `prompt_cache_key`, then a content-derived `compat_cs_<hash>` seed. Stale `previous_response_id` errors delete the old KV entry and retry stateless so the successful retry can refresh the chain. Unsupported HTTP `previous_response_id` gateways are suppressed for `KV_TTL_SECONDS`.
+
+**Cached-token usage:** Responses usage is mapped back to Chat Completions usage, including `input_tokens_details.cached_tokens` as `usage.prompt_tokens_details.cached_tokens`. For streams, the final usage chunk is emitted only when the client requested `stream_options.include_usage`.
+
 **Tool compatibility retry:** Cursor may send many Chat Completions function tools plus a native Responses `custom` `apply_patch` tool. Some compatible gateways accept each shape alone but return `502` when both are mixed. If the first upstream call fails with a 5xx, cursorProxy retries once with the native `custom`/`apply_patch` tool omitted and logs `OAI_TOOL_FALLBACK_RETRY`. Existing function tools are preserved; the retry is a compatibility degradation path for gateways that reject the richer mixed Responses tool set.
 
 **Cursor Subagent compatibility:** Some Responses-mode upstreams can emit a Cursor `Subagent` tool call with cloud-only arguments such as `cloud_base_branch`, `environment`, or `file_attachments`. Local Cursor sessions can reject those arguments with `Couldn't start`. In openaicompat Responses streaming mode, cursorProxy buffers only `Subagent` argument deltas, strips those cloud-only keys at the final arguments event, emits the sanitized Chat Completions tool-call arguments, and logs `OAI_SUBAGENT_ARGS_SANITIZED`. Other tools and other Subagent arguments are left intact.
 
-**State compatibility retry:** Some gateways support POST `/v1/responses` but reject HTTP `previous_response_id`, returning `previous_response_id is only supported on Responses WebSocket v2`. When that exact error is seen, cursorProxy retries once stateless with the full input array, logs `OAI_PREV_RESP_UNSUPPORTED_RETRY`, disables the response-ID write for that retry, and marks the upstream/model/user scope stateless-only for the current process (`OAI_PREV_RESP_UNSUPPORTED_SKIP`). This keeps Cursor working, but that gateway is not getting Codex-style HTTP response-ID cache chaining.
+**State compatibility retry:** Some gateways support POST `/v1/responses` but reject HTTP `previous_response_id`, returning errors such as `previous_response_id is only supported on Responses WebSocket v2` or `unsupported parameter`. cursorProxy retries once stateless with the full input array, logs `OAI_PREV_RESP_UNSUPPORTED_RETRY`, disables the response-ID write for that retry, and marks the upstream/model/user scope stateless-only for `KV_TTL_SECONDS` (`OAI_PREV_RESP_UNSUPPORTED_SKIP`). Stale IDs that return `previous_response_not_found` are retried stateless too, but the stale KV key is deleted and the retry response can refresh the chain.
 
 **Requirements:**
 
@@ -82,7 +87,7 @@ When enabled, Cursor keeps calling `/v1/chat/completions` as usual, while the pr
 
 **Privacy opt-out:** an explicit `store: false` from the client is honored — no KV lookup, no `previous_response_id`, no KV write. `store: false` + `background: true` is rejected with `400 store_background_conflict` (background responses require stored state to resume).
 
-**Cache scope:** keys are scoped by `openaicompat:v1:<normalized upstream base URL>:<resolved model>:<user hash>` so different upstream endpoints, models, and users never collide. The normalized base URL keeps the origin + path (with trailing slashes and `/v1` stripped), so path-based gateways (`https://gw/tenantA/v1` vs `https://gw/tenantB/v1`) get distinct buckets.
+**Cache scope:** default keys are scoped by `openaicompat:v1:<normalized upstream base URL>:<resolved model>:<user hash>` so different upstream endpoints, models, and users never collide. In `OPENAICOMPAT_CACHE_HIT_MODE=sub2api`, the scope becomes `openaicompat:v1:sub2api:<normalized upstream base URL>:<resolved model>:<session anchor>:<user hash>`. The normalized base URL keeps the origin + path (with trailing slashes and `/v1` stripped), so path-based gateways (`https://gw/tenantA/v1` vs `https://gw/tenantB/v1`) get distinct buckets.
 
 > [!CAUTION]
 > The KV prefix is `oairesp:` — distinct from Azure's `azresp:`. The two providers never share response IDs even when they share a KV backend.
@@ -158,6 +163,7 @@ To add custom aliases, edit `COMPATIBLE_MODEL_ALIASES` in `lib/models.js`.
 | `OPENAICOMPAT_DEFAULT_MODEL` | `openaicompat` | Default model when client omits it |
 | `OPENAICOMPAT_REASONING_CACHE` | `openaicompat` | `true` to enable reasoning bridge (default: off; chat mode only) |
 | `OPENAICOMPAT_WIRE_API` | `openaicompat` | `chat` (default) or `responses` — selects wire format + chaining |
+| `OPENAICOMPAT_CACHE_HIT_MODE` | `openaicompat` | `default` or `sub2api`; sub2api mode adds prompt cache keys, session anchors, stale-ID cleanup, and unsupported-scope TTLs |
 | `OPENAICOMPAT_REASONING_EFFORT` | `openaicompat` | Responses mode only — force nested `reasoning.effort` |
 | `ANTHROPICCOMPAT_API_KEY` | `anthropiccompat` | API key |
 | `UPSTREAM_ANTHROPICCOMPAT` | `anthropiccompat` | Base URL (default: `https://api.anthropic.com`) |
