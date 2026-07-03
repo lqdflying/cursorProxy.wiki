@@ -87,6 +87,16 @@ When enabled, the proxy:
 
 This mode does not guarantee cache hits by itself. The upstream gateway must understand `prompt_cache_key` and own the state/cache mapping.
 
+For a remote gateway that should fully own OpenAI-compatible state, use this combination:
+
+```bash
+OPENAICOMPAT_WIRE_API=chat
+OPENAICOMPAT_CHAT_CACHE_MODE=remote
+OPENAICOMPAT_REASONING_CACHE=false
+```
+
+`OPENAICOMPAT_REASONING_CACHE` is off by default, so omitting it is equivalent to `false`. With this setup cursorProxy only forwards full Chat messages and supplies the stable `prompt_cache_key` hint; it does not cache/re-inject reasoning, does not use `previous_response_id`, and does not write `oairesp:` state.
+
 ### Safe Dual Cache Configuration
 
 You may set both cache-mode env vars in one deployment and switch only `OPENAICOMPAT_WIRE_API`:
@@ -232,7 +242,7 @@ To add custom aliases, edit `COMPATIBLE_MODEL_ALIASES` in `lib/models.js`.
 | `OPENAICOMPAT_API_KEY` | `openaicompat` | API key (sent as `Authorization: Bearer`) |
 | `UPSTREAM_OPENAICOMPAT` | `openaicompat` | Base URL (default: `https://api.openai.com`) |
 | `OPENAICOMPAT_DEFAULT_MODEL` | `openaicompat` | Default model when client omits it |
-| `OPENAICOMPAT_REASONING_CACHE` | `openaicompat` | `true` to enable reasoning bridge (default: off; chat mode only) |
+| `OPENAICOMPAT_REASONING_CACHE` | `openaicompat` | `true` to enable reasoning bridge (default: off; chat mode only). Keep unset/false when `OPENAICOMPAT_CHAT_CACHE_MODE=remote` should let the upstream fully own state |
 | `OPENAICOMPAT_WIRE_API` | `openaicompat` | `chat` (default) or `responses` — selects wire format + chaining |
 | `OPENAICOMPAT_CHAT_CACHE_MODE` | `openaicompat` | `passthrough`, `facade`, or `remote`; Chat mode only — `facade` normalizes raw Chat cache-hit usage, while `remote` also injects a stable `prompt_cache_key` for upstream-owned state/cache mapping |
 | `OPENAICOMPAT_CACHE_HIT_MODE` | `openaicompat` | `default` or `sub2api`; Responses mode only — adds prompt cache keys, session anchors, stale-ID cleanup, and unsupported-scope TTLs |
