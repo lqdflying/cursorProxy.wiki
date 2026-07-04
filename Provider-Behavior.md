@@ -230,6 +230,9 @@ A generic passthrough provider for any endpoint speaking the OpenAI Chat Complet
 | Cursor model picker | Sent upstream as | Response model |
 |---|---|---|
 | `compatible-gpt-5.5` | `gpt-5.5` | `cursorproxy/compatible-gpt-5.5` |
+| `cursor-openai-5.5` | `gpt-5.5` | `cursorproxy/cursor-openai-5.5` |
+
+Use `cursor-openai-5.5` when you want the `openaicompat` provider but do not want Cursor to treat the model as a native OpenAI GPT-5.x model. Because the alias avoids the `gpt-` prefix, Cursor will not send Responses-native tools such as `apply_patch`, making it a better match for `OPENAICOMPAT_WIRE_API=chat` deployments where the upstream only supports Chat Completions.
 
 ### Configuration
 

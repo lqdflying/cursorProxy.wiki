@@ -231,8 +231,11 @@ This caches and re-injects thinking/signature blocks into prior assistant messag
 | Cursor model picker | Provider | Sent upstream as |
 |---|---|---|
 | `compatible-gpt-5.5` | `openaicompat` | `gpt-5.5` |
+| `cursor-openai-5.5` | `openaicompat` | `gpt-5.5` |
 | `compatible-claude-sonnet-4-6` | `anthropiccompat` | `claude-sonnet-4-6` |
 | `compatible-claude-opus-4-6` | `anthropiccompat` | `claude-opus-4-6` |
+
+`cursor-openai-5.5` is useful when you want `openaicompat` routing but do not want Cursor to send Responses-native tools such as `apply_patch`. Because the alias does not start with `gpt-`, Cursor treats it as a generic OpenAI-compatible model and uses standard Chat Completions editing tools instead.
 
 To add custom aliases, edit `COMPATIBLE_MODEL_ALIASES` in `lib/models.js`.
 
