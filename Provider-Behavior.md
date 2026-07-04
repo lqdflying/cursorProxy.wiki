@@ -240,7 +240,7 @@ A generic passthrough provider for any endpoint speaking the OpenAI Chat Complet
 | `OPENAICOMPAT_DEFAULT_MODEL` | Default model when client omits it |
 | `OPENAICOMPAT_REASONING_CACHE` | Set to `true` to enable reasoning bridge caching (opt-in; chat mode only) |
 | `OPENAICOMPAT_WIRE_API` | `chat` (default) or `responses` — selects wire format. `responses` routes to upstream `/v1/responses` and enables `previous_response_id` chaining via KV. See [Compatible Providers — Responses API Mode](https://github.com/lqdflying/cursorProxy/wiki/Compatible-Providers#responses-api-mode). |
-| `OPENAICOMPAT_CHAT_CACHE_MODE` | Chat mode only. `facade` normalizes raw Chat cache-hit usage and forces upstream stream usage chunks. `remote` also injects a stable `prompt_cache_key` so the upstream owns state/cache mapping. Ignored in Responses mode. |
+| `OPENAICOMPAT_CHAT_CACHE_MODE` | Chat mode only. `facade` normalizes raw Chat cache-hit usage and forces upstream stream usage chunks. `remote` also injects/preserves a stable `prompt_cache_key` and forwards a matching `Session_id` header so the upstream owns state/cache mapping. Ignored in Responses mode. |
 | `OPENAICOMPAT_CACHE_HIT_MODE` | Responses mode only. `sub2api` adds prompt cache keys, session anchors, stale-ID cleanup, and unsupported-scope TTLs. Ignored in Chat mode. |
 | `OPENAICOMPAT_REASONING_EFFORT` | Responses mode only. Force nested `reasoning.effort`: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`. Overrides client effort. |
 
@@ -251,10 +251,18 @@ A generic passthrough provider for any endpoint speaking the OpenAI Chat Complet
 | **Reasoning bridge** | Off by default. Set `OPENAICOMPAT_REASONING_CACHE=true` to enable (Chat Completions mode only). |
 | **Vision bridge** | Not applied — upstream handles vision natively |
 | **Body sanitization** | Chat mode: pure passthrough (Anthropic-flat tools `{name, input_schema}` are wrapped to `{type:"function", function:{...}}`). Responses mode: Responses API sanitization (allowlist, `max_tokens`→`max_output_tokens`, `reasoning_effort`→`reasoning.effort`) while preserving plain string message content. Already-structured `{type:"text"}` content array parts are rewritten to Responses-legal `input_text` / `output_text`; Azure-only string wrapping is not applied. |
-| **Chat cache modes** | Opt-in via `OPENAICOMPAT_WIRE_API=chat` + `OPENAICOMPAT_CHAT_CACHE_MODE=facade` or `remote`. `facade` keeps raw Chat Completions upstream, forces `stream_options.include_usage=true` on streams, and normalizes cache-hit counters into `usage.prompt_tokens_details.cached_tokens`. `remote` adds/preserves `prompt_cache_key` for an upstream-owned state/cache mapping. Neither mode uses local KV chaining, message trimming, or `previous_response_id`. |
+| **Chat cache modes** | Opt-in via `OPENAICOMPAT_WIRE_API=chat` + `OPENAICOMPAT_CHAT_CACHE_MODE=facade` or `remote`. `facade` keeps raw Chat Completions upstream, forces `stream_options.include_usage=true` on streams, and normalizes cache-hit counters into `usage.prompt_tokens_details.cached_tokens`. `remote` adds/preserves `prompt_cache_key` and forwards `Session_id` for an upstream-owned state/cache mapping. Neither mode uses local KV chaining, message trimming, or `previous_response_id`. |
 | **Responses API mode** | Opt-in via `OPENAICOMPAT_WIRE_API=responses`. Routes to upstream `/v1/responses`, converts `messages`→`input`, and attempts `previous_response_id` chaining under the `oairesp:` KV namespace. `OPENAICOMPAT_REASONING_EFFORT` can force nested `reasoning.effort`. If a mixed function-tool + native custom-tool request gets an upstream 5xx, retries once without native `custom`/`apply_patch` tools. If the gateway rejects HTTP `previous_response_id` as WebSocket-only, retries stateless with full input and marks the scope stateless-only for the current process. Cursor `Subagent` tool calls have known cloud-only args stripped for local-session compatibility. Requires KV backend for chaining-capable gateways. |
 | **Thinking injection** | None |
 | **Auth header** | `Authorization: Bearer <OPENAICOMPAT_API_KEY>` |
+
+### Cache mode selection
+
+Use `.cursor/skills/cursorproxy-provider-probe` before choosing cache settings for a new OpenAI-compatible upstream. Pick one best runtime mode per deployment from provider-dashboard-confirmed behavior:
+
+- Use `OPENAICOMPAT_WIRE_API=chat` with `OPENAICOMPAT_CHAT_CACHE_MODE=remote` when Chat Completions cache is confirmed through `prompt_cache_key + Session_id` (for example api.apikl.ai-style gateways).
+- Use `OPENAICOMPAT_WIRE_API=responses` when HTTP `previous_response_id` or Responses-specific prompt-cache behavior is confirmed and stable.
+- Leave the unselected mode unchanged unless a separate probe proves it also needs provider-specific handling.
 
 ---
 
