@@ -1,6 +1,6 @@
 # Environment Variables
 
-Complete reference of all environment variables grouped by category.
+User-facing reference of environment variables grouped by category.
 
 ---
 
@@ -47,7 +47,7 @@ Complete reference of all environment variables grouped by category.
 | `ANTHROPICCOMPAT_DEFAULT_MODEL` | No | Default model when client omits it (e.g. `claude-sonnet-4-6`) |
 | `ANTHROPICCOMPAT_THINKING_CACHE` | No | `true` to enable Claude thinking block caching (default: off) |
 
-See [[Compatible Providers]] for detailed usage.
+See [Compatible Providers](Compatible-Providers) for detailed usage.
 
 ---
 
@@ -82,7 +82,7 @@ See [[Compatible Providers]] for detailed usage.
 | `AZURE_ANTHROPIC_THINKING` | No | Default Claude thinking mode: `adaptive` or `disabled` |
 | `AZURE_ANTHROPIC_EFFORT` | No | Default Claude effort: `low`, `medium`, `high`, `max` |
 
-See [[Azure]] for detailed Azure configuration.
+See [Azure](Azure) for detailed Azure configuration.
 
 ---
 

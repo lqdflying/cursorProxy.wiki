@@ -1,223 +1,109 @@
 # Known Issues
 
-Cursor-side bugs that affect cursorProxy users. These cannot be fixed in the
-proxy — they require a fix from the Cursor team.
+This page tracks Cursor-side behavior that affects cursorProxy users. These issues happen before or around the client request, so cursorProxy cannot fully fix them on the server side.
 
----
-
-## Issue 1 — `gpt-general` Does Not Receive `apply_patch` Tools
+## Issue 1 — `gpt-general` does not receive `apply_patch` tools
 
 **Status:** Open — requires Cursor fix  
-**Cursor bug:** https://forum.cursor.com/t/gpt-5-5-byok-not-working/160004
+**Cursor bug:** <https://forum.cursor.com/t/gpt-5-5-byok-not-working/160004>
 
 ### Summary
 
-When using the `gpt-general` alias, Cursor never includes the `apply_patch`
-(batch apply) tool in requests — even though the underlying deployment (e.g.
-`gpt-5.5`) fully supports it. The proxy handles `apply_patch` correctly; the
-problem is that Cursor decides which tools to send **before** the request
-reaches the proxy, based solely on the model name it sees.
+When using the `gpt-general` alias, Cursor does not include the `apply_patch` tool in requests even if the underlying Azure deployment supports it. Cursor decides which tools to send before the request reaches cursorProxy, based on the client-facing model name.
 
-### Root Cause
-
-**Step 1 — Cursor tool selection is model-name driven**
-
-Cursor checks the model name against an internal pattern to decide which tools
-to include:
-
-```
-/^(?:o\d(?:[-.]|$)|gpt-5(?:\.\d+)?(?:[-.]|$))/i
-```
-
-| Model Cursor sees | Matches pattern | `apply_patch` sent? |
+| Model Cursor sees | `apply_patch` sent? | Notes |
 |---|---|---|
-| `cursorproxy/gpt-5.4` | ✅ yes | ✅ yes |
-| `cursorproxy/gpt-general` | ❌ no — alias, not a `gpt-5.x` name | ❌ never |
+| `cursorproxy/gpt-5.4` | Yes | Model name matches Cursor's GPT-5.x tool pattern. |
+| `cursorproxy/gpt-general` | No | Alias does not match Cursor's GPT-5.x tool pattern. |
 
-**Step 2 — The proxy preserves the alias name in responses**
-
-The proxy intentionally stamps `cursorproxy/gpt-general` into every response
-chunk so the raw Azure deployment name is not leaked to clients. Cursor always
-sees `gpt-general` — never the real `gpt-5.5` — and never activates the
-`apply_patch` tool surface.
-
-**Step 3 — The naive fix breaks proxy routing**
-
-Returning `cursorproxy/gpt-5.5` in responses would cause Cursor to route
-subsequent requests directly to OpenAI, bypassing the proxy entirely. As of
-~May 4 2025, Cursor stopped routing `gpt-5.5` named models through custom base
-URLs.
-
-### Flow Comparison
+### Flow comparison
 
 ```mermaid
 flowchart TD
-    subgraph "gpt-5.4 — works end-to-end"
-        A1["Cursor sees model:\ncursorproxy/gpt-5.4"]
-        A2["Pattern match ✅\n→ include apply_patch in tools"]
-        A3["Request arrives at proxy\nwith apply_patch tool"]
-        A4["Proxy passes apply_patch\nto Azure Responses API"]
-        A5["Azure executes patch ✅"]
-        A1 --> A2 --> A3 --> A4 --> A5
-    end
+    A1["Cursor sees cursorproxy/gpt-5.4"]
+    A2["Cursor includes apply_patch"]
+    A3["Request reaches cursorProxy with apply_patch"]
+    A4["Azure can execute patch"]
 
-    subgraph "gpt-general — broken at Cursor side"
-        B1["Cursor sees model:\ncursorproxy/gpt-general"]
-        B2["Pattern match ❌\n→ apply_patch NOT included"]
-        B3["Request arrives at proxy\nwithout apply_patch tool"]
-        B4["Proxy has nothing to forward ❌"]
-        B1 --> B2 --> B3 --> B4
-    end
+    B1["Cursor sees cursorproxy/gpt-general"]
+    B2["Cursor does not include apply_patch"]
+    B3["Request reaches cursorProxy without apply_patch"]
+    B4["Server cannot forward a tool the client did not send"]
 
-    style A5 fill:#d4edda,stroke:#28a745
-    style B4 fill:#f8d7da,stroke:#dc3545
+    A1 --> A2 --> A3 --> A4
+    B1 --> B2 --> B3 --> B4
 ```
 
-### Why the Proxy Cannot Fix This
+### Why cursorProxy cannot fully fix it
 
-| Option | Problem |
+| Possible server-side change | Problem |
 |---|---|
-| Return `cursorproxy/gpt-5.5` in responses | Cursor routes next request directly to OpenAI — proxy bypassed |
-| Return `cursorproxy/gpt-general` (current) | Cursor never sends `apply_patch` |
-| Inject `apply_patch` into every request | Cursor controls the tool list; proxy cannot add tools Cursor didn't send |
+| Return the real `gpt-5.x` model name for `gpt-general` | Cursor may route later requests away from the custom base URL and bypass the proxy. |
+| Keep returning `gpt-general` | Cursor never activates the `apply_patch` tool. |
+| Add `apply_patch` server-side | Cursor owns tool execution; the proxy cannot make Cursor run a tool it never sent. |
 
-### Trade-off with Issue 2
+### Current workaround
 
-The same pattern check also controls Cursor's BYOK vision validation. This
-creates a direct inverse trade-off between the two model configurations:
+Use `cursorproxy/gpt-5.4` directly when `apply_patch` is needed. Add it to `CURSORPROXY_MODELS` alongside `gpt-general`.
 
-| Model | `apply_patch` | Vision / images |
-|---|---|---|
-| `gpt-general` (alias) | ❌ Not sent | ✅ Works |
-| `gpt-5.4` (named directly) | ✅ Sent | ❌ Broken |
+> [!WARNING]
+> This workaround may change if Cursor updates its GPT-5.x routing behavior. `gpt-general` remains the safer alias for image-bearing Azure OpenAI requests.
 
-### Current Workaround
+## Issue 2 — image attachments fail for direct `gpt-5.x` model names
 
-Use `cursorproxy/gpt-5.4` directly instead of `gpt-general` when `apply_patch`
-is needed. Note that `gpt-5.5` named directly is intercepted by Cursor and no
-longer routes through custom base URLs — use `gpt-5.4`. Add it to
-`CURSORPROXY_MODELS` alongside `gpt-general`.
+**Status:** Open — confirmed by Cursor staff, no ETA
 
-**Risk:** Cursor may intercept `gpt-5.4` in a future update as it did with
-`gpt-5.5`. This is a temporary mitigation, not a permanent fix.
+**Cursor bug:** <https://forum.cursor.com/t/bug-images-vision-completely-broken-with-openai-byok-custom-endpoint-override-unauthorized-error/158460>
 
-### Affected Proxy Files
-
-| File | Role | Fixable here? |
-|---|---|---|
-| `lib/models.js` — `withPublicResponseModel` | Forces alias name in responses | No — changing this breaks routing |
-| `api/proxy.js` — `azureAliasPublicId` | Preserves alias as response model | No — same constraint |
-
----
-
-## Issue 2 — Vision / Image Attachment Broken for `gpt-5.x` Named Directly
-
-**Status:** Open — confirmed by Cursor staff, no ETA  
-**Cursor bug:** https://forum.cursor.com/t/bug-images-vision-completely-broken-with-openai-byok-custom-endpoint-override-unauthorized-error/158460  
-**Older duplicate:** https://forum.cursor.com/t/images-break-custom-openai-endpoint-config/116176
+**Older duplicate:** <https://forum.cursor.com/t/images-break-custom-openai-endpoint-config/116176>
 
 ### Summary
 
-When a model with a name that matches Cursor's `gpt-5.x` pattern (e.g.
-`gpt-5.4`, `gpt-5.5`) is used with an image attachment via BYOK + custom base
-URL, Cursor aborts the request with an `Unauthorized` / 401 error before the
-proxy is ever reached.
+When a model name matches Cursor's GPT-5.x pattern, such as `gpt-5.4` or `gpt-5.5`, image requests can trigger Cursor's OpenAI BYOK validation before cursorProxy receives the request. Cursor calls `api.openai.com/v1/models` with `CURSORPROXY_API_KEY`, which is not a real OpenAI API key, so the request fails with 401.
 
-The `gpt-general` alias is **not affected** — its name does not match the
-`gpt-5.x` pattern, so Cursor never fires the validation and images reach the
-proxy and Azure OpenAI backend normally.
+`gpt-general` is not affected because its alias name does not trigger that validation path.
 
-This is the same pattern check that controls `apply_patch` tool inclusion
-(Issue 1), creating an inverse trade-off between the two configurations:
+### Trade-off
 
-| Model | `apply_patch` tool | Vision / images |
+| Model | `apply_patch` tool | Vision / image attachments |
 |---|---|---|
-| `gpt-general` (alias) | ❌ Not sent — alias skips pattern | ✅ Works — alias skips BYOK validation |
-| `gpt-5.4` (named directly) | ✅ Sent — name matches pattern | ❌ Broken — name triggers BYOK validation → 401 |
+| `gpt-general` alias | Not sent | Works |
+| `gpt-5.4` named directly | Sent | Broken for image requests |
 
-### What Happens (`gpt-5.x` named directly)
+### What happens with direct `gpt-5.x` image requests
 
 ```mermaid
 sequenceDiagram
-    participant U as User
-    participant C as Cursor IDE
-    participant OAI as api.openai.com (hardcoded)
-    participant P as cursorProxy (custom base URL)
+    participant User as User
+    participant Cursor as Cursor IDE
+    participant OpenAI as api.openai.com
+    participant Proxy as cursorProxy
 
-    U->>C: Attach image + gpt-5.x model (named directly)
-    Note over C: Model name matches gpt-5.x pattern<br/>→ triggers OpenAI BYOK validation
-    C->>OAI: GET /v1/models<br/>Authorization: Bearer <CURSORPROXY_API_KEY>
-    OAI-->>C: 401 Unauthorized<br/>(key is not a real OpenAI key)
-    Note over C: Request aborted — proxy never reached
-    C-->>U: ❌ "Unauthorized User OpenAI API key" error
-    Note over P: Proxy receives nothing.
+    User->>Cursor: Attach image and select gpt-5.x model
+    Cursor->>OpenAI: GET /v1/models with CURSORPROXY_API_KEY
+    OpenAI-->>Cursor: 401 Unauthorized
+    Cursor-->>User: Unauthorized OpenAI API key error
+    Note over Proxy: cursorProxy receives no request
 ```
 
-### Root Cause
+### Which models are affected
 
-Cursor checks the model name against a `gpt-5.x` / o-series pattern before
-sending image requests. Models that match skip the custom base URL and validate
-against the hardcoded `api.openai.com` first.
+| Model family | Image behavior |
+|---|---|
+| DeepSeek, MiniMax M2.x, MiMo text-only, GLM-5.2 | Not affected by this Cursor GPT validation path; cursorProxy vision bridge can run. |
+| Kimi, MiniMax M3, MiMo multimodal, visual GLM | Not affected; images can be forwarded natively. |
+| Azure Anthropic / Claude | Not affected; uses a separate Anthropic path. |
+| `gpt-general` alias | Not affected; images reach Azure OpenAI through cursorProxy. |
+| Direct `gpt-5.x` model names | Affected; Cursor can abort before cursorProxy is reached. |
 
-```mermaid
-flowchart TD
-    IMG{"Image attachment\n— which model name?"}
+### Current workaround
 
-    DS_MM["deepseek-* / minimax-* / mimo text-only / GLM-5.2"]
-    DS_PATH["Name does not match gpt-5.x pattern ✅\nCursor sends to custom base URL\nProxy vision bridge converts image → text\nForwards text-only ✅"]
+Use `gpt-general` for image-bearing Azure OpenAI requests. The alias resolves to your configured Azure deployment while avoiding Cursor's GPT-5.x image-validation path.
 
-    KIMI["kimi-*"]
-    KIMI_PATH["Name does not match gpt-5.x pattern ✅\nCursor sends to custom base URL\nProxy forwards image natively ✅"]
+If you need `apply_patch`, use `gpt-5.4` directly for non-image tasks and switch back to `gpt-general` when images are needed.
 
-    AA["claude-*"]
-    AA_PATH["Uses separate Anthropic key path ✅\nNot affected by OpenAI BYOK validation\nProxy forwards image natively ✅"]
-
-    GG["gpt-general (alias)"]
-    GG_PATH["Name does not match gpt-5.x pattern ✅\nCursor sends to custom base URL\nProxy forwards image natively to Azure OpenAI ✅"]
-
-    AO["gpt-5.4 / gpt-5.5 (named directly)"]
-    IMG_VAL["Name matches gpt-5.x pattern ⚠\nCursor validates via OpenAI BYOK path:\nGET api.openai.com/v1/models\n(hardcoded — ignores custom base URL)"]
-    IMG_FAIL["api.openai.com rejects\nCURSORPROXY_API_KEY → 401"]
-    IMG_ABORT["Request aborted — proxy never reached ❌"]
-
-    IMG --> DS_MM --> DS_PATH
-    IMG --> KIMI --> KIMI_PATH
-    IMG --> AA --> AA_PATH
-    IMG --> GG --> GG_PATH
-    IMG --> AO --> IMG_VAL --> IMG_FAIL --> IMG_ABORT
-
-    style IMG_VAL fill:#fff3cd,stroke:#ffc107
-    style IMG_FAIL fill:#f8d7da,stroke:#dc3545
-    style IMG_ABORT fill:#f8d7da,stroke:#dc3545
-```
-
-### Which Providers Are Affected
-
-| Model | Vision handling | Affected? |
-|---|---|---|
-| DeepSeek / MiniMax M2.x / MiMo text-only / GLM-5.2 | Proxy vision bridge (not natively vision-capable) | ❌ Not affected — non-GPT name |
-| MiniMax M3 / MiMo multimodal / visual GLM allowlist | Native multimodal, images forwarded as-is | ❌ Not affected — non-GPT name |
-| Kimi | Natively vision-capable, images forwarded as-is | ❌ Not affected — non-GPT name |
-| Azure Anthropic (Claude) | Natively vision-capable, Anthropic key path | ❌ Not affected — separate key path |
-| `gpt-general` (alias) | Natively vision-capable, images forwarded as-is | ❌ Not affected — alias skips pattern |
-| `gpt-5.x` named directly | Natively vision-capable — proxy never reached | ✅ Broken |
-
-### Current Workaround
-
-Use `gpt-general` instead of a direct `gpt-5.x` model name for image-bearing
-requests. The alias resolves to the real deployment (e.g. `gpt-5.5`) on the
-Azure side, which handles vision natively. The trade-off is that `gpt-general`
-does not receive the `apply_patch` tool (see Issue 1).
-
-### Affected Proxy Files
-
-| File | Role | Fixable here? |
-|---|---|---|
-| `lib/vision-bridge.js` | Works correctly for DeepSeek, MiniMax M2.x, text-only MiMo models, and GLM-5.2 (`requiresVisionBridge`) | No |
-| `lib/vision.js` | Vision API calls | No |
-| `api/proxy.js` | For `gpt-5.x` directly: request aborted before arrival | No |
-
-### Related Links
+## Related links
 
 - [OpenAI BYOK chat with image throws error](https://forum.cursor.com/t/openai-byok-chat-with-image-throws-the-error/157088)
-- [[Vision Bridge|Advanced-Usage-for-CursorProxy]] — proxy vision bridge for DeepSeek, MiniMax M2.x, text-only MiMo models, and GLM-5.2
+- [Advanced Usage](Advanced-Usage-for-CursorProxy)
+- [Azure](Azure)

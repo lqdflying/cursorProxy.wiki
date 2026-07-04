@@ -13,9 +13,5 @@
 **Reference**
 - [Architecture](Architecture)
 - [Advanced Usage](Advanced-Usage-for-CursorProxy)
-
-**Operations**
+- [Deployment Advanced Annex](Deployment-Advanced-Annex)
 - [Known Issues](Known-Issues)
-
-**Contributing**
-- [Development](Development)

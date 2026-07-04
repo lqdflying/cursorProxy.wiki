@@ -1,67 +1,63 @@
 # Azure Foundry Configuration
 
-Azure Foundry integrates via two separate APIs: Azure OpenAI (Responses API) and Azure Anthropic (Messages API).
+cursorProxy supports Azure Foundry through two upstream APIs:
 
----
+| cursorProxy provider | Azure API | Model routing |
+|---|---|---|
+| Azure OpenAI | Responses API | `gpt-*`, `o*`, and `gpt-general` |
+| Azure Anthropic | Anthropic Messages API | `claude*` |
 
-## Required Environment Variables
+You can also route Kimi deployments hosted on Azure Foundry through the regular `kimi` provider by setting `UPSTREAM_KIMI`.
+
+## Required environment variables
 
 ```env
 AZURE_FOUNDRY_API_KEY=xxxxxxxx
 AZURE_FOUNDRY_RESOURCE=your-foundry-resource
 ```
 
-Default URLs (when no endpoint override is set):
+Default URLs when no endpoint override is set:
 
 | Provider | Default URL |
 |---|---|
 | Azure OpenAI | `https://{resource}.cognitiveservices.azure.com/openai/responses?api-version={version}` |
 | Azure Anthropic | `https://{resource}.services.ai.azure.com/anthropic/v1/messages` |
 
-Override with `AZURE_OPENAI_ENDPOINT` / `AZURE_ANTHROPIC_ENDPOINT` if needed.
-
----
+Use `AZURE_OPENAI_ENDPOINT` or `AZURE_ANTHROPIC_ENDPOINT` only when your Azure setup requires a custom endpoint.
 
 ## Azure OpenAI (`gpt-*`, `o*`)
 
-### How It Works
+Cursor sends OpenAI Chat Completions requests. cursorProxy forwards them to Azure OpenAI Responses API and maps responses back to OpenAI-compatible shape for Cursor.
 
-1. Client sends an OpenAI Chat Completions request with `model: "cursorproxy/gpt-5.5"`
-2. Proxy strips the `cursorproxy/` prefix, remaps the body to Responses API format
-3. Forwards to `https://{resource}.cognitiveservices.azure.com/openai/responses`
-4. Maps the Responses API output back to Chat Completions format for Cursor
+### Server-side conversation state
 
-### Server-Side Conversation State
+With KV configured, cursorProxy can save Azure response IDs and reuse them on follow-up turns:
 
-Instead of resending the full conversation on every turn, the proxy chains conversations via `previous_response_id`:
-
-```
+```text
 Turn 1: full input sent → Azure returns resp_abc → cached in KV
-Turn 2: only new messages sent + previous_response_id=resp_abc → Azure replays state
+Turn 2: new messages + previous_response_id=resp_abc → Azure reuses prior state
 ```
 
-The proxy caches response IDs in KV (`azresp:conv:` keys, TTL 2h). On KV miss, the proxy falls back to stateless mode (full input forwarded).
+This can reduce repeated context and reasoning cost. On KV miss or missing KV backend, cursorProxy falls back to stateless mode and forwards the full context.
 
-### Reasoning Effort
+### Reasoning effort
 
-`AZURE_OPENAI_REASONING_EFFORT` forces the reasoning effort for all Azure OpenAI reasoning models. Allowed values:
+`AZURE_OPENAI_REASONING_EFFORT` can force reasoning effort for Azure OpenAI reasoning models.
 
 | Value | Description |
 |---|---|
-| `none` | No reasoning |
+| `none` | No reasoning, when supported by the model |
 | `minimal` | Minimal reasoning |
 | `low` | Low reasoning depth |
-| `medium` | Default for most models |
+| `medium` | Medium reasoning depth |
 | `high` | High reasoning depth |
-| `xhigh` | Maximum reasoning (model support varies) |
+| `xhigh` | Maximum reasoning, model support varies |
 
-The proxy maps the flat `reasoning_effort` parameter to the nested `reasoning.effort` that Responses API expects.
+If unset, cursorProxy preserves the client-requested effort where applicable.
 
----
+## `cursorproxy/gpt-general` alias
 
-## `cursorproxy/gpt-general` Alias
-
-A fixed public alias that routes to a configurable real deployment:
+`gpt-general` is a stable public alias that can point to a real Azure OpenAI deployment. This lets you retarget the backend without changing every client configuration.
 
 ```env
 AZURE_OPENAI_GENERAL_ALIAS_TARGET=gpt-5.5-mini
@@ -69,65 +65,28 @@ AZURE_OPENAI_GENERAL_REASONING_EFFORT=medium
 CURSORPROXY_MODELS=MiniMax-M3,gpt-general
 ```
 
-**How it works:**
-
-1. Client sends `model: "cursorproxy/gpt-general"` (or bare `gpt-general`)
-2. Proxy resolves to the deployment in `AZURE_OPENAI_GENERAL_ALIAS_TARGET`
-3. Rewrites `parsedBody.model` to the resolved deployment before forwarding
-4. Every response chunk's `model` field is rewritten back to `cursorproxy/gpt-general`
-
-**Reasoning effort precedence (alias only):**
-
-1. `AZURE_OPENAI_GENERAL_REASONING_EFFORT` — alias-specific
-2. `AZURE_OPENAI_REASONING_EFFORT` — global
-3. Whatever the client sent
-
-**Diagnostics:**
-
-```text
-[cursorProxy:proxy] AZURE_ALIAS_RESOLVED alias: gpt-general target: gpt-5.5-mini
-[cursorProxy:azure-openai] REASONING_EFFORT effort: medium source: alias alias: gpt-general
-```
+| Setting | Purpose |
+|---|---|
+| `AZURE_OPENAI_GENERAL_ALIAS_TARGET` | Real Azure OpenAI deployment behind `gpt-general`. Required for the alias. |
+| `AZURE_OPENAI_GENERAL_REASONING_EFFORT` | Optional reasoning-effort override only for alias requests. |
 
 > [!NOTE]
-> Cursor decides which tools to attach based on the **client-facing** model id:
->
-> | Model id | `apply_patch` | Vision |
-> |---|---|---|
-> | `gpt-general` (alias) | Not sent | Works |
-> | `gpt-5.4` (direct) | Sent | Broken (BYOK) |
->
-> `gpt-5.5` named directly no longer routes through custom base URLs (intercepted by Cursor since ~May 2025). For `apply_patch`, use `cursorproxy/gpt-5.4`. For images, use `cursorproxy/gpt-general`. See [[Known-Issues]].
-
----
+> Cursor chooses some tools and image-validation paths from the model name it sees. `gpt-general` works well for image-bearing Azure OpenAI requests, but it does not receive Cursor's `apply_patch` tool. See [Known Issues](Known-Issues) for the current trade-off.
 
 ## Azure Anthropic (`claude*`)
 
-### How It Works
+Cursor sends OpenAI-compatible requests, and cursorProxy forwards them to Azure Anthropic Messages API.
 
-1. Client sends an OpenAI Chat Completions request with `model: "cursorproxy/claude-sonnet-4-6"`
-2. Proxy remaps `chat/completions` → `messages`, converts to Anthropic Messages format
-3. Forwards to `https://{resource}.services.ai.azure.com/anthropic/v1/messages`
-4. Maps the SSE stream back to Chat Completions format for Cursor
+### Claude adaptive thinking cache
 
-### Claude Adaptive Thinking Cache
+When Claude adaptive thinking is enabled and KV is configured, cursorProxy can store thinking blocks from a response and reuse them on later turns. This reduces repeated thinking cost while keeping the client-facing response in OpenAI-compatible format.
 
-Claude's `thinking: { type: "adaptive" }` produces thinking blocks. Without caching, Claude re-reasons from scratch on every turn. The proxy:
-
-1. **Extracts** `thinking` / `redacted_thinking` blocks from responses
-2. **Caches** them in KV under `claude_thinking:asst:<hash>` keys
-3. **Re-injects** into prior assistant messages on subsequent turns
-
-### Effort Control
+### Effort control
 
 | Variable | Values | Description |
 |---|---|---|
-| `AZURE_ANTHROPIC_THINKING` | `adaptive`, `disabled` | Default thinking mode when request omits it |
-| `AZURE_ANTHROPIC_EFFORT` | `low`, `medium`, `high`, `max` | Default Claude effort when request omits it |
-
-The proxy maps `reasoning_effort` → `output_config.effort` before forwarding.
-
----
+| `AZURE_ANTHROPIC_THINKING` | `adaptive`, `disabled` | Default thinking mode when the request omits it. |
+| `AZURE_ANTHROPIC_EFFORT` | `low`, `medium`, `high`, `max` | Default Claude effort when the request omits it. |
 
 ## Azure Foundry Kimi
 
@@ -140,28 +99,17 @@ CURSORPROXY_MODELS=Kimi-K2.6
 ```
 
 > [!IMPORTANT]
-> Do **not** include a trailing `/v1/` in `UPSTREAM_KIMI`. The proxy appends `/v1/chat/completions` itself. Setting the full `/openai/v1/` base causes `404 Resource not found` (duplicated `/v1` path).
+> Do not include a trailing `/v1/` in `UPSTREAM_KIMI`. cursorProxy appends `/v1/chat/completions` itself. Setting the full `/openai/v1/` base can produce `404 Resource not found` because the path is duplicated.
 
-The proxy isolates outgoing headers for Azure Foundry Kimi so EdgeOne/CDN/Cookie headers are not forwarded upstream. If you see HTTP `431`, verify `UPSTREAM_REQUEST_DUMP` shows only minimal upstream headers.
+## Content filter diagnostics
 
----
+Azure OpenAI can return HTTP 200 but no useful content if the Azure AI Foundry content filter stops the response. This is an Azure content-filter decision, not a cursorProxy routing or authentication issue.
 
-## Content Filter Diagnostics
+Common operator actions:
 
-If Azure OpenAI returns HTTP 200 but with no useful content, the Azure AI Foundry content filter likely terminated the response:
-
-```text
-[cursorProxy:proxy] AZURE_RESPONSE_INCOMPLETE status: incomplete error: (none) incomplete: content_filter
-[cursorProxy:proxy] AZURE_STREAM_SUMMARY reason: response.incomplete content: 49 refusal: 0
-```
-
-This is an Azure decision — not a proxy routing, auth, or schema bug.
+- Review the content filter attached to your Azure deployment.
+- Use the least-blocking harm-category settings your tenant allows.
+- Set Prompt Shields to annotate-only if permitted by your Azure policy.
 
 > [!NOTE]
-> Incomplete responses are **not cached**, so a content-filter-blocked response is never reused through `previous_response_id`.
-
-**Troubleshooting:**
-
-- Use a relaxed custom content filter attached to your deployment
-- Use the least-blocking harm-category settings your tenant allows
-- Set Prompt Shields to annotate-only (if permitted)
+> Content-filter-blocked responses are not reused through server-side conversation state.

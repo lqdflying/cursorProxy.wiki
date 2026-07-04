@@ -66,10 +66,12 @@ Add the following to your VS Code `settings.json`:
 
 ### How It Works
 
-1. **OAI Plugin** sends requests to `https://<your-host>/v1` with the model ID and your API key
-2. **cursorProxy** routes the request to the correct upstream provider based on the model name (`deepseek*`, `kimi*`, `minimax*`, `mimo*`, `glm*`, `GLM*`, `claude*`, `gpt-*`)
-3. **Reasoning caching** and **vision bridging** work exactly as they do for Cursor — no difference in behavior
-4. The proxy strips provider-specific reasoning fields before returning the response to the OAI plugin
+1. **OAI Plugin** sends requests to `https://<your-host>/v1` with the model ID and your API key.
+2. **cursorProxy** routes the request to the correct upstream provider based on the model name.
+3. **Reasoning reuse** and **vision bridging** work the same way they do for Cursor.
+4. The client receives a normal OpenAI-compatible response.
+
+See [Provider Behavior](Provider-Behavior) for provider-specific routing and vision details.
 
 ### Setting the API Key
 
@@ -105,6 +107,6 @@ The same pattern works for any tool that speaks the OpenAI chat completions API:
 
 ## See Also
 
-- [[Configuration]] — Environment variables and Cursor-specific setup
-- [[Architecture]] — How the proxy routes requests internally
-- [[Deployment]] — Deploying cursorProxy to Vercel or Docker
+- [Configuration](Configuration) — Environment variables and client setup
+- [Architecture](Architecture) — User-facing request flow and deployment modes
+- [Deployment](Deployment) — Deploying cursorProxy to Vercel, Docker, or EdgeOne
