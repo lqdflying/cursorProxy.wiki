@@ -43,6 +43,9 @@ This re-injects `reasoning_content` into prior assistant turns on follow-up requ
 
 Use these modes for raw Chat Completions gateways. Cursor keeps calling `/v1/chat/completions`, and the proxy keeps forwarding upstream to `/v1/chat/completions`.
 
+> [!NOTE]
+> In Chat mode, Cursor's native Responses `custom`/`apply_patch` tool is wrapped into an OpenAI `function` tool. Because Cursor sends `apply_patch` without `input_schema`, cursorProxy synthesizes a standard `create_file`/`update_file`/`delete_file` operation schema so the model can emit valid patch arguments. If your upstream supports `/v1/responses` and you need native `apply_patch` behavior, use Responses mode instead.
+
 | Mode | Env | Upstream path | Proxy request behavior | Proxy state | Usage handling | Best for |
 |---|---|---|---|---|---|---|
 | `passthrough` | `OPENAICOMPAT_WIRE_API=chat` | `/v1/chat/completions` | Keeps the Chat payload mostly unchanged | None | Provider response as-is | Standard OpenAI-compatible Chat gateways |
