@@ -130,7 +130,7 @@ OPENAICOMPAT_CACHE_HIT_MODE=sub2api             # optional: sub2api-style cache 
 OPENAICOMPAT_CHAT_CACHE_MODE=facade             # optional; ignored while WIRE_API=responses
 UPSTREAM_OPENAICOMPAT=https://api.openai.com   # or any Responses-API-compatible endpoint
 OPENAICOMPAT_API_KEY=sk-...
-OPENAICOMPAT_REASONING_EFFORT=xhigh            # optional: force reasoning.effort
+OPENAICOMPAT_REASONING_EFFORT=xhigh            # optional: force reasoning effort
 ```
 
 When enabled, Cursor keeps calling `/v1/chat/completions` as usual, while the proxy:
@@ -142,7 +142,7 @@ When enabled, Cursor keeps calling `/v1/chat/completions` as usual, while the pr
 
 **Payload shape:** OpenAI-compatible Responses mode preserves official Responses `EasyInputMessage` string content, for example `{role:"user", content:"hello"}`. It intentionally does **not** apply Azure's strict string-to-`input_text` content normalization, because some compatible gateways accept string content but fail or time out on Azure-style `content:[{type:"input_text", text:"..."}]` blocks. If Cursor sends an already-structured content array containing `{type:"text", text:"..."}`, cursorProxy rewrites only that part type to Responses-legal `input_text` / `output_text` before forwarding.
 
-**Reasoning effort:** `OPENAICOMPAT_REASONING_EFFORT` is optional and Responses-mode-only. Allowed values are `none`, `minimal`, `low`, `medium`, `high`, and `xhigh`; when set, it overrides client-sent effort and is forwarded as nested `reasoning.effort`. Invalid values are ignored with a one-time `OPENAICOMPAT_REASONING_EFFORT_INVALID` log. Azure effort env vars do not affect `openaicompat`, and this env var does not affect Azure.
+**Reasoning effort:** `OPENAICOMPAT_REASONING_EFFORT` is optional for both Chat and Responses wire modes. Allowed values are `none`, `minimal`, `low`, `medium`, `high`, and `xhigh`; when set, it overrides client-sent effort. Chat mode forwards flat `reasoning_effort`; Responses mode forwards nested `reasoning.effort`. Invalid values are ignored with a one-time `OPENAICOMPAT_REASONING_EFFORT_INVALID` log. Azure effort env vars do not affect `openaicompat`, and this env var does not affect Azure.
 
 **sub2api cache-hit mode:** `OPENAICOMPAT_CACHE_HIT_MODE=sub2api` is optional and Responses-mode-only. It preserves explicit client `prompt_cache_key`; when missing, it injects a deterministic `compat_cc_<hash>` key for GPT-5/Codex-like models. It also scopes `oairesp:` response-ID chaining by `session_id`, then `conversation_id`, then `prompt_cache_key`, then a content-derived `compat_cs_<hash>` seed. Stale `previous_response_id` errors delete the old KV entry and retry stateless so the successful retry can refresh the chain. Unsupported HTTP `previous_response_id` gateways are suppressed for `KV_TTL_SECONDS`.
 
@@ -246,7 +246,7 @@ To add custom aliases, edit `COMPATIBLE_MODEL_ALIASES` in `lib/models.js`.
 | `OPENAICOMPAT_WIRE_API` | `openaicompat` | `chat` (default) or `responses` — selects wire format + chaining |
 | `OPENAICOMPAT_CHAT_CACHE_MODE` | `openaicompat` | `passthrough`, `facade`, or `remote`; Chat mode only — `facade` normalizes raw Chat cache-hit usage, while `remote` also injects a stable `prompt_cache_key` for upstream-owned state/cache mapping |
 | `OPENAICOMPAT_CACHE_HIT_MODE` | `openaicompat` | `default` or `sub2api`; Responses mode only — adds prompt cache keys, session anchors, stale-ID cleanup, and unsupported-scope TTLs |
-| `OPENAICOMPAT_REASONING_EFFORT` | `openaicompat` | Responses mode only — force nested `reasoning.effort` |
+| `OPENAICOMPAT_REASONING_EFFORT` | `openaicompat` | Chat and Responses modes — Chat forwards flat `reasoning_effort`; Responses forwards nested `reasoning.effort` |
 | `ANTHROPICCOMPAT_API_KEY` | `anthropiccompat` | API key |
 | `UPSTREAM_ANTHROPICCOMPAT` | `anthropiccompat` | Base URL (default: `https://api.anthropic.com`) |
 | `ANTHROPICCOMPAT_AUTH_MODE` | `anthropiccompat` | `api-key` (default) or `bearer` |
