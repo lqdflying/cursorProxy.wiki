@@ -122,6 +122,12 @@ OPENAICOMPAT_WIRE_API=responses
 
 The code gates each mode by wire API. `OPENAICOMPAT_CHAT_CACHE_MODE=facade` and `OPENAICOMPAT_CHAT_CACHE_MODE=remote` are ignored in Responses mode, and `OPENAICOMPAT_CACHE_HIT_MODE=sub2api` is ignored in Chat mode.
 
+> [!IMPORTANT]
+> **Choose the model alias to match your wire mode.**
+> - Use **`cursorproxy/cursor-openai-5.5`** for **`OPENAICOMPAT_WIRE_API=chat`** (Chat Completions). The alias avoids the `gpt-` prefix, so Cursor does not classify it as an OpenAI GPT-5.x model and does not send Responses-native tools such as `apply_patch`.
+> - Use **`cursorproxy/compatible-gpt-5.5`** for **`OPENAICOMPAT_WIRE_API=responses`** (Responses API). The `gpt-` prefix tells Cursor this is an OpenAI GPT-5.x model, so it sends the native `apply_patch` tool and the Responses API can handle it.
+> Both aliases route to the same `openaicompat` provider and forward `gpt-5.5` upstream; only the client-facing tool surface differs.
+
 ### Responses API Mode
 
 > [!IMPORTANT]
