@@ -96,6 +96,8 @@ When enabled, Cursor still calls `/v1/chat/completions`, while cursorProxy forwa
 > [!WARNING]
 > A plain Chat Completions gateway will not work in Responses mode. Confirm that the upstream supports `/v1/responses`, `store: true`, and `previous_response_id` before enabling it.
 
+Some compatible gateways support `previous_response_id` for normal turns but may reject a tool-result follow-up with an error like `No tool call found for function call output`. In default Responses mode, cursorProxy retries the turn once without `previous_response_id` and sends the full input array so the upstream can match the tool call and output in the same request. The retry is logged as `OAI_TOOL_OUTPUT_RETRY`.
+
 ### Opt-in reasoning cache
 
 For Chat Completions gateways that return DeepSeek-style `reasoning_content`, you can enable cursorProxy's reasoning bridge:
