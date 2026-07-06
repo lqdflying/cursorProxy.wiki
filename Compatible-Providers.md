@@ -81,7 +81,7 @@ Use Responses mode only when your upstream supports `/v1/responses`.
 OPENAICOMPAT_WIRE_API=responses
 UPSTREAM_OPENAICOMPAT=https://api.example.com
 OPENAICOMPAT_API_KEY=sk-...
-OPENAICOMPAT_CACHE_HIT_MODE=sub2api
+OPENAICOMPAT_CACHE_HIT_MODE=default
 OPENAICOMPAT_REASONING_EFFORT=xhigh
 ```
 
@@ -90,13 +90,17 @@ When enabled, Cursor still calls `/v1/chat/completions`, while cursorProxy forwa
 | Setting | Purpose |
 |---|---|
 | `OPENAICOMPAT_WIRE_API=responses` | Enables Responses wire format. |
-| `OPENAICOMPAT_CACHE_HIT_MODE=sub2api` | Optional Responses-mode cache-hit/session behavior for compatible gateways that need it. |
+| `OPENAICOMPAT_CACHE_HIT_MODE=default` | Default Responses behavior: `store:true`, `previous_response_id` chaining, and a stateless retry for some tool-result turns. |
+| `OPENAICOMPAT_CACHE_HIT_MODE=sub2api` | Optional Responses-mode behavior for sub2api-like gateways that need `compat_cc_*` prompt keys, session anchors, stale response cleanup, and unsupported-scope suppression. |
+| `OPENAICOMPAT_CACHE_HIT_MODE=remote` | Optional Responses-mode behavior for gateways that own cache/state using `prompt_cache_key + Session_id + store:true`. |
 | `OPENAICOMPAT_REASONING_EFFORT` | Optional effort override. Allowed values: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`. |
 
 > [!WARNING]
 > A plain Chat Completions gateway will not work in Responses mode. Confirm that the upstream supports `/v1/responses`, `store: true`, and `previous_response_id` before enabling it.
 
-Some compatible gateways support `previous_response_id` for normal turns but may reject a tool-result follow-up with an error like `No tool call found for function call output`. In default Responses mode, cursorProxy retries the turn once without `previous_response_id` and sends the full input array so the upstream can match the tool call and output in the same request. The retry is logged as `OAI_TOOL_OUTPUT_RETRY`.
+Use `remote` only after confirming the upstream Responses API benefits from `prompt_cache_key` plus a `Session_id` header. In this mode, cursorProxy preserves an explicit client `prompt_cache_key`; otherwise it derives a stable one from the request/session. It forwards the client `Session_id` when present, or derives one from the cache key. `OPENAICOMPAT_CHAT_CACHE_MODE` is ignored in Responses mode.
+
+Some compatible gateways support `previous_response_id` for normal turns but may reject a tool-result follow-up with an error like `No tool call found for function call output`. In `default` and `remote` Responses modes, cursorProxy retries the turn once without `previous_response_id` and sends the full input array so the upstream can match the tool call and output in the same request. The retry is logged as `OAI_TOOL_OUTPUT_RETRY`. `sub2api` keeps its separate behavior and does not use this fallback.
 
 ### Opt-in reasoning cache
 
@@ -118,7 +122,7 @@ Keep this disabled for gateways where the upstream owns state itself, especially
 | `OPENAICOMPAT_REASONING_CACHE` | Enables reasoning reuse in Chat mode. Default: off. |
 | `OPENAICOMPAT_WIRE_API` | `chat` or `responses`. Default: `chat`. |
 | `OPENAICOMPAT_CHAT_CACHE_MODE` | `passthrough`, `facade`, or `remote`. Chat mode only. |
-| `OPENAICOMPAT_CACHE_HIT_MODE` | `default` or `sub2api`. Responses mode only. |
+| `OPENAICOMPAT_CACHE_HIT_MODE` | `default`, `sub2api`, or `remote`. Responses mode only. |
 | `OPENAICOMPAT_REASONING_EFFORT` | Optional effort override for Chat and Responses modes. |
 
 ## Anthropic-compatible (`anthropiccompat`)
@@ -176,5 +180,6 @@ Before choosing cache settings for a new OpenAI-compatible upstream, verify the 
 | Chat Completions reports cache-hit usage only | `OPENAICOMPAT_WIRE_API=chat` + `OPENAICOMPAT_CHAT_CACHE_MODE=facade` |
 | Chat Completions owns session/cache state using prompt/session hints | `OPENAICOMPAT_WIRE_API=chat` + `OPENAICOMPAT_CHAT_CACHE_MODE=remote` |
 | `/v1/responses` supports server-side state replay | `OPENAICOMPAT_WIRE_API=responses` |
+| `/v1/responses` cache hits require `prompt_cache_key + Session_id` | `OPENAICOMPAT_WIRE_API=responses` + `OPENAICOMPAT_CACHE_HIT_MODE=remote` |
 
 Do not enable multiple strategies just because another provider needs them. Pick the simplest mode that matches the upstream you actually operate.
