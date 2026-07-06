@@ -87,7 +87,7 @@ OPENAICOMPAT_REASONING_EFFORT=xhigh
 
 When enabled, Cursor still calls `/v1/chat/completions`, while cursorProxy forwards compatible requests to upstream `/v1/responses` and maps the response back to Chat Completions format.
 
-For multimodal requests, cursorProxy also rewrites Chat Completions content parts into Responses content parts before forwarding. Text parts become `input_text`, and image attachments sent as `image_url` become `input_image` with the same URL or data URI.
+For multimodal requests, cursorProxy also rewrites Chat Completions content parts into Responses content parts before forwarding. Text parts become `input_text`, image attachments sent as `image_url` become `input_image` with the same URL or data URI, and provider-specific content metadata is removed so strict Responses gateways do not reject the request.
 
 | Setting | Purpose |
 |---|---|
