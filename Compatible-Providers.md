@@ -85,7 +85,7 @@ OPENAICOMPAT_WIRE_API=responses
 UPSTREAM_OPENAICOMPAT=https://api.example.com
 OPENAICOMPAT_API_KEY=sk-...
 OPENAICOMPAT_CACHE_HIT_MODE=default
-OPENAICOMPAT_REASONING_EFFORT=xhigh
+OPENAICOMPAT_REASONING_EFFORT=max
 ```
 
 When enabled, Cursor still calls `/v1/chat/completions`, while cursorProxy forwards compatible requests to upstream `/v1/responses` and maps the response back to Chat Completions format.
@@ -98,10 +98,12 @@ For multimodal requests, cursorProxy also rewrites Chat Completions content part
 | `OPENAICOMPAT_CACHE_HIT_MODE=default` | Default Responses behavior: `store:true`, `previous_response_id` chaining, and a stateless retry for some tool-result turns. |
 | `OPENAICOMPAT_CACHE_HIT_MODE=sub2api` | Optional Responses-mode behavior for sub2api-like gateways that need `compat_cc_*` prompt keys, session anchors, stale response cleanup, and unsupported-scope suppression. |
 | `OPENAICOMPAT_CACHE_HIT_MODE=halo` | Optional Responses-mode behavior for Halo-style gateways that own cache/state using `prompt_cache_key + Session_id + store:true` and reject `previous_response_id` on tool-result turns. |
-| `OPENAICOMPAT_REASONING_EFFORT` | Optional effort override. Allowed values: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`. |
+| `OPENAICOMPAT_REASONING_EFFORT` | Optional effort override. Allowed values: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. |
 
 > [!WARNING]
 > A plain Chat Completions gateway will not work in Responses mode. Confirm that the upstream supports `/v1/responses`, `store: true`, and `previous_response_id` before enabling it.
+
+For GPT-5.6 in Responses mode, `max` is the quality-first tier for the hardest workloads; use `xhigh` when you want less aggressive reasoning. Keep the override optional: compatible upstreams expose different models and capability subsets, so an unsupported effort value may be rejected. See [OpenAI's latest-model guidance](https://developers.openai.com/api/docs/guides/latest-model).
 
 Use `halo` only after confirming the upstream Responses API benefits from `prompt_cache_key` plus a `Session_id` header. In this mode, cursorProxy preserves an explicit client `prompt_cache_key`; otherwise it derives a stable one from the request/session. It forwards the client `Session_id` when present, or derives one from the cache key. `OPENAICOMPAT_CHAT_CACHE_MODE` is ignored in Responses mode.
 
