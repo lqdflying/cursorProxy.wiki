@@ -147,7 +147,7 @@ Use `openaicompat` for endpoints that speak OpenAI Chat Completions or, when ena
 | Feature | Detail |
 |---|---|
 | Default mode | Chat Completions passthrough. |
-| Model aliases | `compatible-gpt-5.5`, `cursor-openai-5.5` |
+| Model aliases | `compatible-gpt-5.6` → `gpt-5.6-sol`; legacy `compatible-gpt-5.5`, `cursor-openai-5.5` |
 | Reasoning cache | Off by default; opt in with `OPENAICOMPAT_REASONING_CACHE=true` in Chat mode. |
 | Chat cache modes | `facade` or `remote` with `OPENAICOMPAT_CHAT_CACHE_MODE`. |
 | Responses mode | `OPENAICOMPAT_WIRE_API=responses` routes chat requests to upstream `/v1/responses`. |

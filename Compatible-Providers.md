@@ -18,28 +18,31 @@ Use this for an upstream endpoint that supports OpenAI Chat Completions, or for 
 ```bash
 OPENAICOMPAT_API_KEY=sk-your-upstream-key
 UPSTREAM_OPENAICOMPAT=https://api.example.com
-OPENAICOMPAT_DEFAULT_MODEL=gpt-5.5
+OPENAICOMPAT_DEFAULT_MODEL=gpt-5.6-sol
 ```
 
 ### Usage in Cursor
 
-1. Add an alias such as `compatible-gpt-5.5` or `cursor-openai-5.5` to `CURSORPROXY_MODELS`.
+1. Add an alias such as `compatible-gpt-5.6` or `cursor-openai-5.5` to `CURSORPROXY_MODELS`.
 2. In Cursor Settings > Models, select the alias.
 3. Cursor sends requests to cursorProxy, and cursorProxy forwards the upstream model name.
 
 | Cursor model picker | Sent upstream as | Best fit |
 |---|---|---|
-| `compatible-gpt-5.5` | `gpt-5.5` | Responses mode, where Cursor should treat the model as GPT-5.x and send Responses-native tools. |
+| `compatible-gpt-5.6` | `gpt-5.6-sol` | Responses mode, where Cursor should treat the model as GPT-5.x and send Responses-native tools. |
+| `compatible-gpt-5.5` | `gpt-5.5` | Legacy Responses-mode alias for existing deployments. |
 | `cursor-openai-5.5` | `gpt-5.5` | Chat Completions mode, where you want Cursor to use generic OpenAI-compatible tools. |
 
 > [!IMPORTANT]
-> Choose the alias to match your wire mode. `compatible-gpt-5.5` can make Cursor send Responses-native tools. `cursor-openai-5.5` avoids the `gpt-` prefix and is usually safer for pure Chat Completions gateways.
+> Choose the alias to match your wire mode. `compatible-gpt-5.6` can make Cursor send Responses-native tools. `cursor-openai-5.5` avoids the `gpt-` prefix and is usually safer for pure Chat Completions gateways.
+>
+> `compatible-gpt-5.6` is a cursorProxy alias only. It forwards `gpt-5.6-sol` to the configured upstream, so your `UPSTREAM_OPENAICOMPAT` endpoint and account must expose that model ID and support `/v1/responses`.
 
 ### Routing options
 
 | Method | Example |
 |---|---|
-| Model alias through unified route | `model: "compatible-gpt-5.5"` via `/v1/chat/completions` |
+| Model alias through unified route | `model: "compatible-gpt-5.6"` via `/v1/chat/completions` |
 | Provider-specific route | `POST /openaicompat/v1/chat/completions` with any model name |
 
 ### Chat Completions modes
