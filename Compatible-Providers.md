@@ -98,7 +98,7 @@ For multimodal requests, cursorProxy also rewrites Chat Completions content part
 | `OPENAICOMPAT_CACHE_HIT_MODE=default` | Default Responses behavior: `store:true`, `previous_response_id` chaining, and a stateless retry for some tool-result turns. |
 | `OPENAICOMPAT_CACHE_HIT_MODE=sub2api` | Optional Responses-mode behavior for sub2api-like gateways that need `compat_cc_*` prompt keys, session anchors, stale response cleanup, and unsupported-scope suppression. |
 | `OPENAICOMPAT_CACHE_HIT_MODE=halo` | Optional Responses-mode behavior for Halo-style gateways that own cache/state using `prompt_cache_key + Session_id + store:true` and reject `previous_response_id` on tool-result turns. |
-| `OPENAICOMPAT_REASONING_EFFORT` | Optional effort override. Allowed values: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. |
+| `OPENAICOMPAT_REASONING_EFFORT` | Optional effort override. Allowed values: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. GPT-5.5 requests fall back from `max` to `xhigh`; GPT-5.6 Sol can receive `max`. |
 
 > [!WARNING]
 > A plain Chat Completions gateway will not work in Responses mode. Confirm that the upstream supports `/v1/responses`, `store: true`, and `previous_response_id` before enabling it.
@@ -109,7 +109,7 @@ OpenAI's `gpt-5.6` model alias targets `gpt-5.6-sol`, its flagship GPT-5.6 model
 
 | Capability | OpenAI behavior | cursorProxy configuration |
 |---|---|---|
-| Reasoning effort | GPT-5.6 Sol supports `none`, `low`, `medium`, `high`, `xhigh`, and `max`. `max` is the highest single-model effort and favors quality over latency and cost. | Set `OPENAICOMPAT_REASONING_EFFORT=max` for a compatible upstream that supports it. The generic proxy setting also permits `minimal` for other compatible models, but it is not a GPT-5.6 Sol effort. |
+| Reasoning effort | GPT-5.6 Sol supports `none`, `low`, `medium`, `high`, `xhigh`, and `max`. `max` is the highest single-model effort and favors quality over latency and cost. GPT-5.5 supports up to `xhigh`, so cursorProxy forwards `xhigh` when `OPENAICOMPAT_REASONING_EFFORT=max` is configured for GPT-5.5. | Set `OPENAICOMPAT_REASONING_EFFORT=max` for a compatible upstream that supports it. The generic proxy setting also permits `minimal` for other compatible models, but it is not a GPT-5.6 Sol effort. |
 | Reasoning mode | The Responses API supports `standard` (default) and `pro`. `pro` performs more model work and is independent of reasoning effort. | cursorProxy has no dedicated environment setting for reasoning mode. Do not use `pro` as an effort value. |
 | Multi-agent orchestration | OpenAI's `ultra` product setting coordinates multiple agents. Its API counterpart is the Responses multi-agent beta for ultra-like workflows, not a higher effort tier. | cursorProxy has no `ultra` or multi-agent configuration setting. Do not set `OPENAICOMPAT_REASONING_EFFORT=ultra`. |
 
