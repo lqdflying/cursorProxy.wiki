@@ -151,7 +151,7 @@ Use `openaicompat` for endpoints that speak OpenAI Chat Completions or, when ena
 | Reasoning cache | Off by default; opt in with `OPENAICOMPAT_REASONING_CACHE=true` in Chat mode. |
 | Chat cache modes | `facade` or `remote` with `OPENAICOMPAT_CHAT_CACHE_MODE`. |
 | Responses mode | `OPENAICOMPAT_WIRE_API=responses` routes chat requests to upstream `/v1/responses`. |
-| Reasoning effort | In Responses mode, `OPENAICOMPAT_REASONING_EFFORT=max` opts GPT-5.6 into its hardest quality-first tier; support is model- and upstream-dependent. |
+| Reasoning effort | In Responses mode, `OPENAICOMPAT_REASONING_EFFORT=max` opts GPT-5.6 Sol into its highest single-model, quality-first effort. `ultra` is multi-agent orchestration, not an effort value; support remains model- and upstream-dependent. |
 
 See [Compatible Providers](Compatible-Providers) for setup recipes and cache-mode selection.
 
