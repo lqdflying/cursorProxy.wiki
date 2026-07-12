@@ -97,7 +97,7 @@ For multimodal requests, cursorProxy also rewrites Chat Completions content part
 | `OPENAICOMPAT_WIRE_API=responses` | Enables Responses wire format. |
 | `OPENAICOMPAT_CACHE_HIT_MODE=default` | Default Responses behavior: `store:true`, `previous_response_id` chaining, and a stateless retry for some tool-result turns. |
 | `OPENAICOMPAT_CACHE_HIT_MODE=sub2api` | Optional Responses-mode behavior for sub2api-like gateways that need `compat_cc_*` prompt keys, session anchors, stale response cleanup, and unsupported-scope suppression. |
-| `OPENAICOMPAT_CACHE_HIT_MODE=halo` | Optional Responses-mode behavior for Halo-style gateways that own cache/state using `prompt_cache_key + Session_id + store:true` and try `previous_response_id` first on tool-result turns, falling back to stateless replay only on the known tool-output rejection. |
+| `OPENAICOMPAT_CACHE_HIT_MODE=halo` | Optional Responses-mode behavior for Halo-style gateways that own cache/state using `prompt_cache_key + Session_id + store:true` and send tool-result turns stateless first to avoid known `previous_response_id` tool-output rejection. |
 | `OPENAICOMPAT_REASONING_EFFORT` | Optional effort override. Allowed values: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. GPT-5.5 requests fall back from `max` to `xhigh`; GPT-5.6 Sol can receive `max`. |
 
 > [!WARNING]
@@ -117,9 +117,9 @@ OpenAI's `gpt-5.6` model alias targets `gpt-5.6-sol`, its flagship GPT-5.6 model
 
 For GPT-5.6 Sol in Responses mode, use `xhigh` when its lower cost and latency are preferable, and reserve `max` for the hardest quality-first workloads. See OpenAI's [GPT-5.6 launch](https://openai.com/index/gpt-5-6/), [latest-model guidance](https://developers.openai.com/api/docs/guides/latest-model), and [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning).
 
-Use `halo` only after confirming the upstream Responses API benefits from `prompt_cache_key` plus a `Session_id` header. In this mode, cursorProxy preserves an explicit client `prompt_cache_key`; otherwise it derives a stable one from the request/session. It forwards the client `Session_id` when present, or derives one from the cache key. Tool-output turns try `previous_response_id` first and only fall back to stateless replay on the known tool-output rejection. `OPENAICOMPAT_CHAT_CACHE_MODE` is ignored in Responses mode.
+Use `halo` only after confirming the upstream Responses API benefits from `prompt_cache_key` plus a `Session_id` header. In this mode, cursorProxy preserves an explicit client `prompt_cache_key`; otherwise it derives a stable one from the request/session. It forwards the client `Session_id` when present, or derives one from the cache key. Tool-output turns are sent stateless first to avoid known `previous_response_id` tool-output rejection. `OPENAICOMPAT_CHAT_CACHE_MODE` is ignored in Responses mode.
 
-Some compatible gateways support `previous_response_id` for normal turns but may reject a tool-result follow-up with an error like `No tool call found for function call output`. In `default` Responses mode, cursorProxy retries the turn once without `previous_response_id` and sends the full input array so the upstream can match the tool call and output in the same request. The retry is logged as `OAI_TOOL_OUTPUT_RETRY`. In `halo` mode, tool-result turns stay stateful on the first attempt and only fall back to stateless replay on that known 400. `sub2api` keeps its separate behavior and does not use this fallback.
+Some compatible gateways support `previous_response_id` for normal turns but may reject a tool-result follow-up with an error like `No tool call found for function call output`. In `default` Responses mode, cursorProxy retries the turn once without `previous_response_id` and sends the full input array so the upstream can match the tool call and output in the same request. The retry is logged as `OAI_TOOL_OUTPUT_RETRY`. In `halo` mode, tool-result turns skip `previous_response_id` on the first attempt and send the full input array immediately. `sub2api` keeps its separate behavior and does not use this fallback.
 
 ### Opt-in reasoning cache
 
