@@ -97,7 +97,8 @@ For multimodal requests, cursorProxy also rewrites Chat Completions content part
 | `OPENAICOMPAT_WIRE_API=responses` | Enables Responses wire format. |
 | `OPENAICOMPAT_CACHE_HIT_MODE=default` | Default Responses behavior: `store:true`, `previous_response_id` chaining, and a stateless retry for some tool-result turns. |
 | `OPENAICOMPAT_CACHE_HIT_MODE=sub2api` | Optional Responses-mode behavior for sub2api-like gateways that need `compat_cc_*` prompt keys, session anchors, stale response cleanup, and unsupported-scope suppression. |
-| `OPENAICOMPAT_CACHE_HIT_MODE=halo` | Optional Responses-mode behavior for Halo-style gateways that own cache/state using `prompt_cache_key + Session_id + store:true` and send tool-result turns stateless first to avoid known `previous_response_id` tool-output rejection. |
+| `OPENAICOMPAT_CACHE_HIT_MODE=halo` | Halo-compatible prompt/session handling plus nested `CallMcpTool` schema repair for vendors proven to need it. |
+| `OPENAICOMPAT_CACHE_HIT_MODE=passion8` | Preserves pre-`2111555` Halo behavior for an already-working vendor by omitting only the nested `CallMcpTool` schema repair. |
 | `OPENAICOMPAT_REASONING_EFFORT` | Optional effort override. Allowed values: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. GPT-5.5 requests fall back from `max` to `xhigh`; GPT-5.6 Sol can receive `max`. |
 
 > [!WARNING]
@@ -117,9 +118,20 @@ OpenAI's `gpt-5.6` model alias targets `gpt-5.6-sol`, its flagship GPT-5.6 model
 
 For GPT-5.6 Sol in Responses mode, use `xhigh` when its lower cost and latency are preferable, and reserve `max` for the hardest quality-first workloads. See OpenAI's [GPT-5.6 launch](https://openai.com/index/gpt-5-6/), [latest-model guidance](https://developers.openai.com/api/docs/guides/latest-model), and [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning).
 
-Use `halo` only after confirming the upstream Responses API benefits from `prompt_cache_key` plus a `Session_id` header. In this mode, cursorProxy preserves an explicit client `prompt_cache_key`; otherwise it derives a stable one from the request/session. It forwards the client `Session_id` when present, or derives one from the cache key. Tool-output turns are sent stateless first to avoid known `previous_response_id` tool-output rejection. `OPENAICOMPAT_CHAT_CACHE_MODE` is ignored in Responses mode.
+Use `halo` or `passion8` only after confirming the upstream Responses API
+benefits from `prompt_cache_key` plus a `Session_id` header. Both modes derive
+the same `halo_*` keys, forward or derive `Session_id`, use the shared
+`"halo"` response-chain KV scope and `OAI_RESP_HALO_*` diagnostics, send
+legacy/native tool output stateless first, clean empty `GetMcpTools` filters,
+and retain ordinary done-argument repair.
 
-Some compatible gateways support `previous_response_id` for normal turns but may reject a tool-result follow-up with an error like `No tool call found for function call output`. In `default` Responses mode, cursorProxy retries the turn once without `previous_response_id` and sends the full input array so the upstream can match the tool call and output in the same request. The retry is logged as `OAI_TOOL_OUTPUT_RETRY`. In `halo` mode, tool-result turns skip `previous_response_id` on the first attempt and send the full input array immediately. `sub2api` keeps its separate behavior and does not use this fallback.
+The only difference is nested MCP schema repair. `halo` widens
+`CallMcpTool.parameters.properties.arguments` and may log
+`OAI_CALL_MCP_TOOL_SCHEMA_FIXED`. `passion8` does neither; use it only to
+preserve an already-working vendor's pre-`2111555` behavior. Keep `halo` when
+the vendor actually needs nested MCP schema repair.
+
+Some compatible gateways support `previous_response_id` for normal turns but may reject a tool-result follow-up with an error like `No tool call found for function call output`. In `default` Responses mode, cursorProxy retries the turn once without `previous_response_id` and sends the full input array so the upstream can match the tool call and output in the same request. The retry is logged as `OAI_TOOL_OUTPUT_RETRY`. In `halo` and `passion8`, tool-result turns skip `previous_response_id` on the first attempt and send the full input array immediately. `sub2api` keeps its separate behavior and does not use this fallback.
 
 ### Opt-in reasoning cache
 
@@ -141,7 +153,7 @@ Keep this disabled for gateways where the upstream owns state itself, especially
 | `OPENAICOMPAT_REASONING_CACHE` | Enables reasoning reuse in Chat mode. Default: off. |
 | `OPENAICOMPAT_WIRE_API` | `chat` or `responses`. Default: `chat`. |
 | `OPENAICOMPAT_CHAT_CACHE_MODE` | `passthrough`, `facade`, or `remote`. Chat mode only. |
-| `OPENAICOMPAT_CACHE_HIT_MODE` | `default`, `sub2api`, or `halo`. Responses mode only. |
+| `OPENAICOMPAT_CACHE_HIT_MODE` | `default`, `sub2api`, `halo`, or `passion8`. Responses mode only. |
 | `OPENAICOMPAT_REASONING_EFFORT` | Optional effort override for Chat and Responses modes. |
 
 ## Anthropic-compatible (`anthropiccompat`)
@@ -199,6 +211,8 @@ Before choosing cache settings for a new OpenAI-compatible upstream, verify the 
 | Chat Completions reports cache-hit usage only | `OPENAICOMPAT_WIRE_API=chat` + `OPENAICOMPAT_CHAT_CACHE_MODE=facade` |
 | Chat Completions owns session/cache state using prompt/session hints | `OPENAICOMPAT_WIRE_API=chat` + `OPENAICOMPAT_CHAT_CACHE_MODE=remote` |
 | `/v1/responses` supports server-side state replay | `OPENAICOMPAT_WIRE_API=responses` |
-| `/v1/responses` cache hits require `prompt_cache_key + Session_id`, and tool-result turns need the known stateless fallback | `OPENAICOMPAT_WIRE_API=responses` + `OPENAICOMPAT_CACHE_HIT_MODE=halo` |
+| `/v1/responses` needs Halo-compatible prompt/session and stateless tool-output handling plus nested MCP schema repair | `OPENAICOMPAT_WIRE_API=responses` + `OPENAICOMPAT_CACHE_HIT_MODE=halo` |
+| An already-working vendor needs pre-`2111555` Halo behavior without nested MCP schema repair | `OPENAICOMPAT_WIRE_API=responses` + `OPENAICOMPAT_CACHE_HIT_MODE=passion8` |
 
-Do not enable multiple strategies just because another provider needs them. Pick the simplest mode that matches the upstream you actually operate.
+Do not enable a mode because another provider needs it. Probe the upstream and
+pick the simplest mode that matches the vendor you actually operate.

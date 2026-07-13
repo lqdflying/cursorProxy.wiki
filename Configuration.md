@@ -58,7 +58,7 @@ The upstream provider is chosen from the `model` field in each request:
 A `cursorproxy/` prefix (or legacy `azure/`) is automatically stripped before forwarding. The `GET /v1/models` endpoint returns models from `CURSORPROXY_MODELS` as `cursorproxy/<id>`.
 
 > [!NOTE]
-> The `openaicompat` provider (reached via the `/openaicompat/v1/` route or the `compatible-*` model aliases such as `compatible-gpt-5.6`) defaults to **Chat Completions** passthrough. Set `OPENAICOMPAT_CHAT_CACHE_MODE=facade` with `OPENAICOMPAT_WIRE_API=chat` to normalize raw Chat cache-hit usage, or `OPENAICOMPAT_CHAT_CACHE_MODE=remote` to also send a stable `prompt_cache_key` for upstream-owned state/cache mapping. Set `OPENAICOMPAT_WIRE_API=responses` with `OPENAICOMPAT_CACHE_HIT_MODE=sub2api` to route to upstream `/v1/responses` and enable codex-style `previous_response_id` chaining via KV. Both cache env vars may be configured together; `OPENAICOMPAT_WIRE_API` selects the active branch. See [Compatible Providers](Compatible-Providers) for setup and mode selection.
+> The `openaicompat` provider (reached via the `/openaicompat/v1/` route or the `compatible-*` model aliases such as `compatible-gpt-5.6`) defaults to **Chat Completions** passthrough. Chat mode supports `passthrough|facade|remote`. Responses mode supports `OPENAICOMPAT_CACHE_HIT_MODE=default|sub2api|halo|passion8`; `passion8` preserves an already-working vendor's pre-`2111555` Halo behavior, while `halo` also repairs the nested `CallMcpTool` schema. `OPENAICOMPAT_WIRE_API` selects the active branch. Probe the upstream before choosing a non-default mode; see [Compatible Providers](Compatible-Providers).
 
 ### Cursor Setup
 
