@@ -125,10 +125,12 @@ the same `halo_*` keys, forward or derive `Session_id`, use the shared
 tool-output turns stateless first, keep Cursor MCP discovery calls compatible,
 and preserve ordinary tool-call argument forwarding.
 
-The difference is how tool schemas are handled. Use `halo` when your deployment
-needs extra compatibility handling for Cursor MCP tool calls. Use `passion8`
+Use `halo` when your deployment needs extra compatibility handling for Cursor
+MCP discovery and tool calls. It resolves a conflicting discovery request that
+contains an exact server/tool lookup plus a pattern by keeping the exact lookup,
+and it relaxes nested MCP tool-argument schemas when needed. Use `passion8`
 when the same Halo-compatible prompt/session behavior works better while
-leaving upstream tool schemas unchanged.
+preserving populated discovery arguments and upstream tool schemas unchanged.
 
 Some compatible gateways support `previous_response_id` for normal turns but may reject a tool-result follow-up with an error like `No tool call found for function call output`. In `default` Responses mode, cursorProxy retries the turn once without `previous_response_id` and sends the full input array so the upstream can match the tool call and output in the same request. The retry is logged as `OAI_TOOL_OUTPUT_RETRY`. In `halo` and `passion8`, tool-result turns skip `previous_response_id` on the first attempt and send the full input array immediately. `sub2api` keeps its separate behavior and does not use this fallback.
 
