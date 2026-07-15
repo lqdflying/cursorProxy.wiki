@@ -104,6 +104,14 @@ For multimodal requests, cursorProxy also rewrites Chat Completions content part
 > [!WARNING]
 > A plain Chat Completions gateway will not work in Responses mode. Confirm that the upstream supports `/v1/responses`, `store: true`, and `previous_response_id` before enabling it.
 
+Streaming Responses requests stay HTTP `200` after headers have been forwarded, even if the upstream later reports `response.failed`, `response.incomplete`, a stream error, timeout, cancellation, or truncated EOF. Use the always-on `OAI_STREAM_LIFECYCLE` log to determine the final outcome:
+
+```text
+OAI_STREAM_LIFECYCLE wire: responses status: 200 headersMs: <n> firstEventMs: <n> terminal: completed terminalMs: <n> totalMs: <n> doneSeen: true reads: <n> timedOut: false cancelled: false stage: (none)
+```
+
+Only `terminal: completed` is a successful stream and permits response-ID caching. Abnormal streams end with a normalized SSE error and `data: [DONE]` when the client connection remains writable, and their response IDs are not reused. `UPSTREAM_CONNECT_TIMEOUT_MS` applies only until headers arrive. `STREAM_TIMEOUT_SECONDS` is a total stream cap, not an idle timeout; Docker defaults it to `0` (disabled), while Vercel and EdgeOne have platform-safe defaults.
+
 ### GPT-5.6 Sol capabilities
 
 OpenAI's `gpt-5.6` model alias targets `gpt-5.6-sol`, its flagship GPT-5.6 model. Do not treat the following capabilities as interchangeable:

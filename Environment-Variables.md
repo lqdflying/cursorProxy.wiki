@@ -129,12 +129,15 @@ See [Azure](Azure) for detailed Azure configuration.
 
 | Variable | Default | Description |
 |---|---|---|
-| `UPSTREAM_CONNECT_TIMEOUT_MS` | `15000` | Connect-phase timeout. Cleared once headers arrive. `0` = disabled |
-| `STREAM_TIMEOUT_SECONDS` | `280` (Vercel) / `110` (EdgeOne) / `0` (Docker) | Stream wall-clock cap |
+| `UPSTREAM_CONNECT_TIMEOUT_MS` | `15000` | Connect-phase timeout. Cleared once upstream headers arrive, so it does not limit an active streaming body. `0` = disabled. |
+| `STREAM_TIMEOUT_SECONDS` | `280` (Vercel) / `110` (EdgeOne) / `0` (Docker) | Total stream wall-clock cap after headers. It is not an idle timeout; long gaps between SSE events are allowed until the total cap expires. Docker streams are unbounded unless you set this explicitly. |
 | `PRESTREAM_BUDGET_MS` | `22000` | **Vercel only.** Pre-stream timeout before first byte. |
 | `SHUTDOWN_GRACE_MS` | `25000` | **Docker only.** In-flight request drain after SIGTERM |
 | `ACC_CONTENT_CAP_CHARS` | `4000000` | Per-stream content accumulator cap |
 | `ACC_REASONING_CAP_CHARS` | `8000000` | Per-stream reasoning accumulator cap |
+
+> [!NOTE]
+> For streaming requests, `RES 200` records the accepted HTTP response status after upstream headers arrive. It does not prove the SSE stream completed. In OpenAI-compatible Responses mode, use `OAI_STREAM_LIFECYCLE terminal: completed` to confirm success; `failed`, `incomplete`, `timeout`, `read_error`, `pipeline_error`, `unexpected_eof`, and `cancelled` are abnormal terminal outcomes.
 
 ---
 
