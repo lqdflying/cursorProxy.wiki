@@ -131,7 +131,7 @@ Treat the parent launch and the child's later work as separate stages:
 2. Inspect each later child request's `OAI_STREAM_LIFECYCLE` line. Only `terminal: completed` proves that model request completed normally.
 3. Confirm the requested final synthesis appears in Cursor. A completed launch and completed intermediate tool turns do not substitute for the final report.
 
-Rate-limit recovery is visible through `UPSTREAM_RATE_LIMIT_RETRY`. If the retry also fails, `UPSTREAM_RATE_LIMIT_EXHAUSTED` accompanies the returned HTTP `429`. An unfinished or malformed tool call emits `OAI_TOOL_CALL_INCOMPLETE` and ends with `terminal: incomplete_tool_call` instead of a normal tool finish.
+Rate-limit recovery starts with `UPSTREAM_RATE_LIMIT_RETRY`. A successful second request emits `UPSTREAM_RATE_LIMIT_RECOVERED`; cancellation during the retry wait emits `UPSTREAM_RATE_LIMIT_ABORTED`; and a second HTTP `429` emits `UPSTREAM_RATE_LIMIT_EXHAUSTED`. An unfinished or malformed tool call emits `OAI_TOOL_CALL_INCOMPLETE` and ends with `terminal: incomplete_tool_call` instead of a normal tool finish.
 
 ### Operator actions
 
