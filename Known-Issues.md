@@ -102,6 +102,44 @@ Use `gpt-general` for image-bearing Azure OpenAI requests. The alias resolves to
 
 If you need `apply_patch`, use `gpt-5.4` directly for non-image tasks and switch back to `gpt-general` when images are needed.
 
+## Issue 3 — a subagent can appear complete before its requested report exists
+
+**Status:** Partially mitigated — Cursor owns the subagent process and UI state
+
+### Summary
+
+A successful `Task` or `Subagent` tool call means the parent model turn supplied complete launch arguments and Cursor accepted the launch. It does not prove that every later child model request completed or that the child produced its requested final report.
+
+A child can run several model turns after launch. A later request can stop because of provider rate limits, an invalid or interrupted response stream, a client cancellation, or an unfinished tool call. Cursor owns the child process lifecycle and the status shown in its UI; cursorProxy cannot set that final process status.
+
+### What cursorProxy now guarantees
+
+- An initial HTTP `429` from an OpenAI-compatible provider receives one bounded, abortable retry before the failure is returned to Cursor.
+- If the retry is exhausted, the upstream `429` body and safe rate-limit headers are preserved.
+- A streamed tool turn receives `finish_reason:"tool_calls"` only when every started tool has complete, valid final arguments and the upstream response completed successfully.
+- Rate limits and abnormal streams are classified explicitly as `rate_limited`, `incomplete_tool_call`, `pipeline_error`, `read_error`, `write_error`, `timeout`, `unexpected_eof`, or `cancelled`.
+- Abnormal turns do not write a replayable Responses ID to the cache.
+
+> [!IMPORTANT]
+> These guarantees make a failed child model request observable and prevent cursorProxy from sending a false normal tool-call terminal. They cannot force Cursor to relabel, resume, or retry the overall subagent process.
+
+### How to investigate
+
+Treat the parent launch and the child's later work as separate stages:
+
+1. Confirm the parent launch has matching `OAI_TOOL_CALL_START` and `OAI_TOOL_CALL_DONE` lines for `Task` or `Subagent`.
+2. Inspect each later child request's `OAI_STREAM_LIFECYCLE` line. Only `terminal: completed` proves that model request completed normally.
+3. Confirm the requested final synthesis appears in Cursor. A completed launch and completed intermediate tool turns do not substitute for the final report.
+
+Rate-limit recovery is visible through `UPSTREAM_RATE_LIMIT_RETRY`. If the retry also fails, `UPSTREAM_RATE_LIMIT_EXHAUSTED` accompanies the returned HTTP `429`. An unfinished or malformed tool call emits `OAI_TOOL_CALL_INCOMPLETE` and ends with `terminal: incomplete_tool_call` instead of a normal tool finish.
+
+### Operator actions
+
+- Rerun the affected child task when the final synthesis is missing, even if Cursor displays the subagent as complete.
+- Prefer independent or lower-concurrency reruns when several child agents hit the same provider rate limit.
+- Check provider quota and rate-limit settings when `UPSTREAM_RATE_LIMIT_EXHAUSTED` repeats.
+- Treat repeated `pipeline_error`, `read_error`, `write_error`, `timeout`, or `unexpected_eof` outcomes as transport or gateway incidents and investigate the upstream endpoint and client connection.
+
 ## Related links
 
 - [OpenAI BYOK chat with image throws error](https://forum.cursor.com/t/openai-byok-chat-with-image-throws-the-error/157088)
