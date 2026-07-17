@@ -122,7 +122,53 @@ or:
 http://127.0.0.1:3000
 ```
 
-Enable streaming or disable buffering in the reverse proxy so SSE responses are not buffered.
+Use this location block for the cursorProxy reverse proxy:
+
+```nginx
+location ^~ / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Port $server_port;
+    proxy_set_header Connection "";
+
+    proxy_connect_timeout 15s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 600s;
+
+    proxy_buffering off;
+    proxy_cache off;
+    gzip off;
+
+    add_header X-Cache $upstream_cache_status;
+}
+```
+
+`proxy_read_timeout` controls how long OpenResty waits between reads from
+cursorProxy. Keep it long enough for reasoning models that may not produce a
+client-visible SSE event for several minutes. `600s` is a practical bounded
+default. `proxy_send_timeout` controls sending the request to cursorProxy, not
+the duration of the streamed response, so `60s` is normally sufficient for a
+local upstream.
+
+After saving the configuration, use **OpenResty → Reload** in 1Panel. A reload
+applies the configuration without restarting cursorProxy or rebooting the
+server. Verify the effective configuration from the OpenResty container:
+
+```bash
+nginx -T 2>&1 | grep -n -B5 -A20 \
+  'proxy_pass http://127.0.0.1:3000'
+```
+
+> [!IMPORTANT]
+> `STREAM_TIMEOUT_SECONDS` is cursorProxy's total stream-duration limit. It
+> does not replace OpenResty's `proxy_read_timeout` and does not prevent a
+> reverse proxy from closing an otherwise healthy but temporarily quiet SSE
+> stream.
 
 ### Optional monitoring
 
@@ -169,13 +215,15 @@ server {
         proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
         proxy_set_header   X-Forwarded-Proto $scheme;
         proxy_set_header   X-Forwarded-Host  $host;
+        proxy_set_header   Connection        "";
 
         proxy_buffering    off;
         proxy_cache        off;
-        chunked_transfer_encoding on;
+        gzip               off;
 
-        proxy_read_timeout 60s;
+        proxy_connect_timeout 15s;
         proxy_send_timeout 60s;
+        proxy_read_timeout 600s;
     }
 }
 
