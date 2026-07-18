@@ -122,18 +122,34 @@ or:
 http://127.0.0.1:3000
 ```
 
-Enable streaming or disable buffering in the reverse proxy so SSE responses are not buffered. In the website's OpenResty configuration, use an HTTP/1.1 upstream and allow enough idle time for long model turns:
+Enable streaming or disable buffering in the reverse proxy so SSE responses are not buffered. In the website's OpenResty configuration, use this location block, changing `proxy_pass` to the container-name upstream when appropriate:
 
 ```nginx
-proxy_http_version 1.1;
-proxy_buffering off;
-proxy_cache off;
-proxy_read_timeout 300s;
-proxy_send_timeout 300s;
+location ^~ / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Port $server_port;
+    proxy_set_header Connection "";
+
+    proxy_connect_timeout 15s;
+    proxy_send_timeout 600s;
+    proxy_read_timeout 600s;
+
+    proxy_buffering off;
+    proxy_cache off;
+    gzip off;
+}
 ```
 
-> [!NOTE]
-> Nginx applies `proxy_read_timeout` and `proxy_send_timeout` between successive reads or writes, not as a total request-duration limit. If requests still stop at an exact boundary such as 60 seconds while SSE data is flowing, inspect the 1Panel access and error logs and check for another deadline in Cursor, a CDN/WAF, a tunnel, load balancer, or the global OpenResty configuration.
+Do not add `X-Cache: $upstream_cache_status` when `proxy_cache off` is set. The header is unnecessary and can misleadingly suggest that this API route uses OpenResty caching.
+
+> [!IMPORTANT]
+> Nginx applies `proxy_read_timeout` and `proxy_send_timeout` between successive reads or writes, not as total request-duration limits. An OpenResty error containing `upstream timed out ... while reading response header from upstream` at approximately 60 seconds confirms that the effective site configuration still has a 60-second upstream read timeout. Save the website configuration, validate and reload OpenResty through 1Panel, and verify that no included or global configuration overrides the `600s` value.
 >
 > See the official [Nginx proxy module documentation](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout) and [1Panel configuration-file documentation](https://1panel.pro/docs/v1/user_manual/websites/website_config_additional/).
 
@@ -174,7 +190,7 @@ server {
     ssl_certificate     /etc/ssl/certs/proxy.example.com.crt;
     ssl_certificate_key /etc/ssl/private/proxy.example.com.key;
 
-    location / {
+    location ^~ / {
         proxy_pass         http://127.0.0.1:3000;
         proxy_http_version 1.1;
         proxy_set_header   Host              $host;
@@ -182,13 +198,15 @@ server {
         proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
         proxy_set_header   X-Forwarded-Proto $scheme;
         proxy_set_header   X-Forwarded-Host  $host;
+        proxy_set_header   X-Forwarded-Port  $server_port;
+        proxy_set_header   Connection        "";
 
+        proxy_connect_timeout 15s;
+        proxy_read_timeout 600s;
+        proxy_send_timeout 600s;
         proxy_buffering    off;
         proxy_cache        off;
-        chunked_transfer_encoding on;
-
-        proxy_read_timeout 300s;
-        proxy_send_timeout 300s;
+        gzip               off;
     }
 }
 
