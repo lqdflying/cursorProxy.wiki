@@ -166,6 +166,37 @@ http://127.0.0.1:3000
 
 Enable streaming or disable buffering in the proxy settings so SSE responses are not buffered.
 
+### Troubleshoot the 1Panel request path
+
+For a 1Panel deployment, troubleshoot each hop in order:
+
+```text
+Cursor -> 1Panel OpenResty/Nginx -> cursorProxy Docker -> upstream provider
+```
+
+1. Record the Cursor error, model, whether any output arrived, and elapsed time.
+2. In **1Panel → Websites → target website**, inspect the access log, error log, and effective OpenResty configuration for the same time window.
+3. Confirm the access log reached the intended upstream and inspect request duration, upstream duration, and status. An exact repeated boundary such as 60 seconds usually indicates a configured deadline.
+4. Check cursorProxy logs. A `REQ` proves 1Panel reached Docker; `OAI_STREAM_LIFECYCLE terminal: completed` proves a streaming model turn completed. `RES 200` alone proves only that response headers were accepted.
+5. Inspect the upstream provider only when cursorProxy diagnostics show an upstream status, rate limit, failed/incomplete response, read error, or unexpected stream end.
+
+Use these site-level directives for SSE:
+
+```nginx
+proxy_http_version 1.1;
+proxy_buffering off;
+proxy_cache off;
+proxy_read_timeout 300s;
+proxy_send_timeout 300s;
+```
+
+> [!IMPORTANT]
+> `proxy_read_timeout` and `proxy_send_timeout` are idle intervals between successive upstream reads or writes. They are not whole-request caps. If a stream that is continuously delivering data still ends at exactly 60 seconds, correlate the 1Panel logs with cursorProxy logs and inspect Cursor, CDN/WAF, tunnel, load-balancer, and global OpenResty timeout settings.
+>
+> See the official [Nginx proxy module documentation](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout) and [1Panel configuration-file documentation](https://1panel.pro/docs/v1/user_manual/websites/website_config_additional/).
+
+After changing the site configuration, validate and reload OpenResty through 1Panel. Then run a model turn longer than 60 seconds and confirm that it keeps streaming and ends with `OAI_STREAM_LIFECYCLE terminal: completed`.
+
 ## Redis monitoring with Prometheus and Grafana
 
 After deploying the stack above, you can monitor Redis via Prometheus and Grafana. Both are installable from the 1Panel App Store.
