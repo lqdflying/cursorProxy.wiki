@@ -25,11 +25,12 @@ Add the following to your VS Code `settings.json`:
       "reasoning_effort": "high"
     },
     {
-      "id": "kimi-k2.7-code",
+      "id": "kimi-k3",
       "owned_by": "moonshot",
       "vision": true,
-      "context_length": 262144,
-      "max_tokens": 65536
+      "context_length": 1048576,
+      "max_tokens": 1048576,
+      "reasoning_effort": "max"
     },
     {
       "id": "minimax-m2.7",
@@ -57,6 +58,7 @@ Add the following to your VS Code `settings.json`:
 | Model | Provider | Context Length | Vision | Reasoning |
 |---|---|---|---|---|
 | `deepseek-v4-pro` | DeepSeek | 1,048,576 tokens | ✅ (via proxy vision bridge) | High-effort reasoning |
+| `kimi-k3` | Moonshot/Kimi | 1,048,576 tokens | ✅ (native base64 / `ms://` image and video) | Always-on preserved thinking at `max` effort |
 | `kimi-k2.7-code` | Moonshot/Kimi | 256,000 tokens | ✅ (native) | Always-on thinking (proxy omits `thinking` param) |
 | `kimi-k2.6` | Moonshot/Kimi | 256,000 tokens | ✅ (native) | Thinking on by default |
 | `minimax-m2.7` | MiniMax | 196,608 tokens | ✅ (via proxy vision bridge) | — |

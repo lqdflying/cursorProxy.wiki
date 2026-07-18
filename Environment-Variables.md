@@ -9,7 +9,7 @@ User-facing reference of environment variables grouped by category.
 | Variable | Required | Description |
 |---|---|---|
 | `CURSORPROXY_API_KEY` | **Recommended** | Client auth secret (`Authorization: Bearer ...` or `x-api-key`). If unset, the proxy does not authenticate clients (local dev only). |
-| `CURSORPROXY_MODELS` | No | Comma- or newline-separated bare model IDs for `GET /v1/models` discovery. Duplicates are removed. Example: `MiniMax-M3,deepseek-v4-pro,kimi-k2.7-code,mimo-v2.5-pro,GLM-5.2` |
+| `CURSORPROXY_MODELS` | No | Comma- or newline-separated bare model IDs for `GET /v1/models` discovery. Duplicates are removed. Example: `MiniMax-M3,deepseek-v4-pro,kimi-k3,mimo-v2.5-pro,GLM-5.2` |
 
 ---
 
@@ -102,7 +102,7 @@ See [Azure](Azure) for detailed Azure configuration.
 > [!WARNING]
 > If **none** of `REDIS_URL`, `KV_URL`+`KV_TOKEN`, or an EdgeOne Pages KV binding are set, the proxy still runs but **all KV-backed features are disabled**:
 >
-> - Multi-turn reasoning quality degrades on DeepSeek / Kimi / MiMo / MiniMax / GLM (some providers can return 400)
+> - Multi-turn reasoning quality degrades on DeepSeek / Kimi / MiMo / MiniMax / GLM. Kimi K3 specifically requires complete prior assistant reasoning, so follow-up turns and tool loops can fail when its cached reasoning is unavailable.
 > - Azure OpenAI and OpenAI-compatible Responses-mode `previous_response_id` chaining falls back to stateless mode
 > - Claude adaptive thinking regenerated from scratch every turn
 > - Vision descriptions recomputed on every paste

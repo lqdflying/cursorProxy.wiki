@@ -14,14 +14,14 @@ MIMO_API_KEY=sk-xxxxxxxx
 GLM_API_KEY=sk-xxxxxxxx
 
 # Expose models via GET /v1/models
-CURSORPROXY_MODELS=MiniMax-M3,deepseek-v4-pro,kimi-k2.7-code,mimo-v2.5-pro,GLM-5.2
+CURSORPROXY_MODELS=MiniMax-M3,deepseek-v4-pro,kimi-k3,mimo-v2.5-pro,GLM-5.2
 
 # Optional: global Z.AI Coding Plan endpoint
 # UPSTREAM_GLM=https://api.z.ai/api/coding/paas/v4
 ```
 
 > [!IMPORTANT]
-> **Model IDs are case-sensitive for MiniMax and Azure Foundry.** Use exact casing: `MiniMax-M3` (not `minimax-m3`), `Kimi-K2.6` (not `kimi-k2.6`), `gpt-5.5` (not `GPT-5.5`). GLM model IDs are accepted case-insensitively and forwarded to ZHIPU/Z.AI as lowercase.
+> **Model IDs are case-sensitive for MiniMax and Azure Foundry.** Use exact casing: `MiniMax-M3` (not `minimax-m3`), `Kimi-K2.6` (not `kimi-k2.6`), `gpt-5.5` (not `GPT-5.5`). Native Moonshot K3 uses the exact ID `kimi-k3`. GLM model IDs are accepted case-insensitively and forwarded to ZHIPU/Z.AI as lowercase.
 
 ---
 
@@ -90,7 +90,7 @@ Returns configured models with `cursorproxy/` prefix:
 | Provider | Model IDs |
 |---|---|
 | DeepSeek | `deepseek-v4-pro`, `deepseek-v4-flash` |
-| Kimi | `kimi-k2.7-code` (coding), `kimi-k2.6`, `kimi-k2.5` |
+| Kimi | `kimi-k3` (default/recommended), `kimi-k2.7-code` (coding), `kimi-k2.6`, `kimi-k2.5` |
 | MiniMax | `MiniMax-M3`, `MiniMax-M2.7`, `MiniMax-M2.5` |
 | MiMo | `mimo-v2.5-pro`, `mimo-v2.5`, `mimo-v2-flash`, `mimo-v2-omni` |
 | GLM | `GLM-5.2`, `glm-5.2`, `glm-5.2[1m]` |

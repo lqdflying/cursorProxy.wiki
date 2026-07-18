@@ -7,7 +7,7 @@ Each provider has different routing, reasoning, vision, and configuration behavi
 | Provider | Default model | Reasoning reuse | Vision handling | Key env vars |
 |---|---|---|---|---|
 | DeepSeek | `deepseek-chat` | Enabled | Vision bridge | `DEEPSEEK_API_KEY`, `DEEPSEEK_REASONING_EFFORT` |
-| Kimi | `kimi-k2.7-code` | Enabled | Native image/video | `KIMI_API_KEY`, `UPSTREAM_KIMI` |
+| Kimi | `kimi-k3` | Enabled | Native image/video | `KIMI_API_KEY`, `UPSTREAM_KIMI` |
 | MiniMax | `MiniMax-M3` | Enabled | M3 native; M2.x bridge | `MINIMAX_API_KEY` |
 | MiMo | `mimo-v2.5-pro` | Enabled | Mixed by model | `MIMO_API_KEY`, `UPSTREAM_MIMO` |
 | GLM | `glm-5.2` | Enabled | `glm-5.2` bridge; visual models native | `GLM_API_KEY`, `UPSTREAM_GLM`, `GLM_REASONING_EFFORT` |
@@ -33,18 +33,30 @@ DeepSeek reasoning models need prior reasoning restored on follow-up turns. Conf
 
 | Feature | Detail |
 |---|---|
-| Reasoning reuse | Enabled through KV. |
-| Vision support | Native image and video support. |
-| Default model | `kimi-k2.7-code` |
-| Upstream docs | [Moonshot API](https://platform.moonshot.ai) |
+| Reasoning reuse | Enabled through KV. K3 thinking is always on and prior assistant reasoning must be preserved. |
+| Reasoning effort | K3 always uses `reasoning_effort: "max"`. |
+| Vision support | Native image and video support. K3 media must use base64 data or `ms://` URIs, not ordinary remote HTTP URLs. |
+| Context window | K3 supports up to 1,048,576 tokens. |
+| Output limit | K3 `max_completion_tokens` defaults to 131,072 and supports up to 1,048,576. |
+| Default model | `kimi-k3` |
+| Upstream docs | [Kimi K3 guide](https://platform.moonshot.ai/docs/guide/kimi-k3-quickstart) and [Moonshot model catalog](https://platform.moonshot.ai/docs/models) |
 
-Kimi K2.x models have provider-specific thinking rules. Operators normally only need to choose the model and configure `KIMI_API_KEY`.
+`kimi-k3` is the recommended native Moonshot model. cursorProxy removes fixed
+sampling fields and the older K2.x `thinking` object, forces maximum reasoning
+effort, and preserves K3-supported forced tool choices and
+`max_completion_tokens`.
 
 | Model | Operator note |
 |---|---|
-| `kimi-k2.7-code` | Default coding model; preserved thinking is always on upstream. |
+| `kimi-k3` | Default and recommended model; always-on preserved thinking, 1M context, native image/video, and forced tool choice. |
+| `kimi-k2.7-code` | Coding model; preserved thinking is always on upstream. |
 | `kimi-k2.6` | Thinking is on by default and can preserve prior reasoning. |
 | `kimi-k2.5` | Thinking is on by default. |
+
+> [!IMPORTANT]
+> Configure KV storage for K3 multi-turn chats and tool loops. Moonshot requires
+> complete historical assistant messages, including their original
+> `reasoning_content`.
 
 > [!NOTE]
 > Azure Foundry Kimi routes through the `kimi` provider. Set `KIMI_API_KEY` to your Azure Foundry key and `UPSTREAM_KIMI` to your Azure endpoint without the trailing `/v1/`. See [Azure](Azure) for details.
