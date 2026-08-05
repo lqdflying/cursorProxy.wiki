@@ -6,7 +6,7 @@ Each provider has different routing, reasoning, vision, and configuration behavi
 
 | Provider | Default model | Reasoning reuse | Vision handling | Key env vars |
 |---|---|---|---|---|
-| DeepSeek | `deepseek-chat` | Enabled | Vision bridge | `DEEPSEEK_API_KEY`, `DEEPSEEK_REASONING_EFFORT` |
+| DeepSeek | `deepseek-v4-flash` | Enabled | Vision bridge | `DEEPSEEK_API_KEY`, `DEEPSEEK_REASONING_EFFORT` |
 | Kimi | `kimi-k3` | Enabled | Native image/video | `KIMI_API_KEY`, `UPSTREAM_KIMI` |
 | MiniMax | `MiniMax-M3` | Enabled | M3 native; M2.x bridge | `MINIMAX_API_KEY` |
 | MiMo | `mimo-v2.5-pro` | Enabled | Mixed by model | `MIMO_API_KEY`, `UPSTREAM_MIMO` |
@@ -24,7 +24,7 @@ Each provider has different routing, reasoning, vision, and configuration behavi
 | Reasoning reuse | Enabled through KV. |
 | Vision support | Text-only models use the vision bridge. |
 | Reasoning effort | `DEEPSEEK_REASONING_EFFORT=high` by default; `max` is also supported. |
-| Default model | `deepseek-chat` |
+| Default model | `deepseek-v4-flash` (DeepSeek-V4-Flash, 1M context, dual Thinking / Non-Thinking modes. `deepseek-chat` and `deepseek-reasoner` were retired upstream on 2026-07-24.) |
 | Upstream docs | [DeepSeek API](https://api-docs.deepseek.com) |
 
 DeepSeek reasoning models need prior reasoning restored on follow-up turns. Configure KV storage for reliable multi-turn behavior.
@@ -148,7 +148,7 @@ Examples:
 | `cursorproxy/fireworks/kimi-k2p7-code` | Fireworks AI |
 | `cursorproxy/kimi-k2.7-code` | Moonshot / Kimi |
 | `cursorproxy/fireworks/deepseek-v3p2` | Fireworks AI |
-| `cursorproxy/deepseek-chat` | DeepSeek |
+| `cursorproxy/deepseek-v4-flash` | DeepSeek |
 
 For Fireworks-hosted GLM 5.2, `FIREWORKS_GLM_REASONING_EFFORT` can set the effective reasoning tier. This setting is independent of the native GLM provider's `GLM_REASONING_EFFORT`.
 

@@ -17,7 +17,7 @@ Add the following to your VS Code `settings.json`:
   "oaicopilot.baseUrl": "https://<your-host>/v1",
   "oaicopilot.models": [
     {
-      "id": "deepseek-v4-pro",
+      "id": "deepseek-v4-flash",
       "owned_by": "deepseek",
       "vision": true,
       "context_length": 1048576,
@@ -57,7 +57,7 @@ Add the following to your VS Code `settings.json`:
 
 | Model | Provider | Context Length | Vision | Reasoning |
 |---|---|---|---|---|
-| `deepseek-v4-pro` | DeepSeek | 1,048,576 tokens | ✅ (via proxy vision bridge) | High-effort reasoning |
+| `deepseek-v4-flash` | DeepSeek | 1,048,576 tokens | ✅ (via proxy vision bridge) | High-effort reasoning (proxy default) |
 | `kimi-k3` | Moonshot/Kimi | 1,048,576 tokens | ✅ (native base64 / `ms://` image and video) | Always-on preserved thinking at `max` effort |
 | `kimi-k2.7-code` | Moonshot/Kimi | 256,000 tokens | ✅ (native) | Always-on thinking (proxy omits `thinking` param) |
 | `kimi-k2.6` | Moonshot/Kimi | 256,000 tokens | ✅ (native) | Thinking on by default |

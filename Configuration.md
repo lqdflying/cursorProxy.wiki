@@ -14,7 +14,7 @@ MIMO_API_KEY=sk-xxxxxxxx
 GLM_API_KEY=sk-xxxxxxxx
 
 # Expose models via GET /v1/models
-CURSORPROXY_MODELS=MiniMax-M3,deepseek-v4-pro,kimi-k3,mimo-v2.5-pro,GLM-5.2
+CURSORPROXY_MODELS=MiniMax-M3,deepseek-v4-flash,kimi-k3,mimo-v2.5-pro,GLM-5.2
 
 # Optional: global Z.AI Coding Plan endpoint
 # UPSTREAM_GLM=https://api.z.ai/api/coding/paas/v4
@@ -82,14 +82,14 @@ Authorization: Bearer <CURSORPROXY_API_KEY>
 Returns configured models with `cursorproxy/` prefix:
 
 ```json
-{"data": [{"id": "cursorproxy/MiniMax-M3"}, {"id": "cursorproxy/deepseek-v4-pro"}, ...]}
+{"data": [{"id": "cursorproxy/MiniMax-M3"}, {"id": "cursorproxy/deepseek-v4-flash"}, ...]}
 ```
 
 ### Example Models
 
 | Provider | Model IDs |
 |---|---|
-| DeepSeek | `deepseek-v4-pro`, `deepseek-v4-flash` |
+| DeepSeek | `deepseek-v4-flash` (default), `deepseek-v4-pro` |
 | Kimi | `kimi-k3` (default/recommended), `kimi-k2.7-code` (coding), `kimi-k2.6`, `kimi-k2.5` |
 | MiniMax | `MiniMax-M3`, `MiniMax-M2.7`, `MiniMax-M2.5` |
 | MiMo | `mimo-v2.5-pro`, `mimo-v2.5`, `mimo-v2-flash`, `mimo-v2-omni` |
