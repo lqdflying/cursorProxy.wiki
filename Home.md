@@ -1,13 +1,13 @@
 # cursorProxy — Multi-Provider Reasoning & Vision Proxy
 
-cursorProxy is a lightweight OpenAI-compatible proxy for **DeepSeek**, **Kimi**, **MiniMax**, **Xiaomi MiMo**, **GLM / ZHIPU AI**, **Fireworks AI**, **Azure Foundry**, and generic OpenAI/Anthropic-compatible endpoints.
+cursorProxy is a lightweight OpenAI-compatible proxy for **DeepSeek**, **Kimi**, **MiniMax**, **Xiaomi MiMo**, **GLM / ZHIPU AI**, **Fireworks AI**, **TokenRouter**, **Azure Foundry**, and generic OpenAI/Anthropic-compatible endpoints.
 
 It is designed for Cursor and other OpenAI-compatible clients. You point the client at your own deployment, keep provider keys on the server, and let cursorProxy route each model to the right upstream.
 
 ## What cursorProxy does
 
 - **One OpenAI-compatible entry point:** use `https://<your-host>/v1` from Cursor or another compatible client.
-- **Provider routing:** model names such as `deepseek-*`, `kimi-*`, `MiniMax-*`, `mimo-*`, `glm-*`, `gpt-*`, `claude-*`, and compatible aliases route to the correct upstream provider.
+- **Provider routing:** model names such as `deepseek-*`, `kimi-*`, `MiniMax-*`, `mimo-*`, `glm-*`, `gpt-*`, `claude-*`, TokenRouter catalog IDs such as `moonshotai/kimi-k3`, and compatible aliases route to the correct upstream provider.
 - **Reasoning continuity:** for providers that require prior reasoning to be returned on follow-up turns, cursorProxy stores and restores that reasoning so multi-turn chats and tool loops keep working.
 - **Server-side conversation state:** Azure OpenAI and compatible Responses-mode deployments can reuse upstream conversation state through `previous_response_id` when KV storage is configured.
 - **Vision bridge:** for text-only models, pasted images are described by a vision backend and forwarded as text. Models with native vision receive images directly.

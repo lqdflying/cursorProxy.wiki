@@ -12,6 +12,7 @@ Each provider has different routing, reasoning, vision, and configuration behavi
 | MiMo | `mimo-v2.5-pro` | Enabled | Mixed by model | `MIMO_API_KEY`, `UPSTREAM_MIMO` |
 | GLM | `glm-5.2` | Enabled | `glm-5.2` bridge; visual models native | `GLM_API_KEY`, `UPSTREAM_GLM`, `GLM_REASONING_EFFORT` |
 | Fireworks AI | None | Model-dependent | Native | `FIREWORKS_API_KEY`, `FIREWORKS_GLM_REASONING_EFFORT` |
+| TokenRouter | None | Hit-only KV restore | Mixed by model | `TOKENROUTER_API_KEY`, `UPSTREAM_TOKENROUTER` |
 | Azure OpenAI | None | Upstream state via KV | Native | `AZURE_FOUNDRY_API_KEY`, `AZURE_FOUNDRY_RESOURCE` |
 | Azure Anthropic | None | Claude thinking cache via KV | Native | `AZURE_FOUNDRY_API_KEY`, `AZURE_FOUNDRY_RESOURCE` |
 | OpenAI-compatible | Optional env default | Off by default | Native | `OPENAICOMPAT_API_KEY`, `UPSTREAM_OPENAICOMPAT` |
@@ -151,6 +152,30 @@ Examples:
 | `cursorproxy/deepseek-v4-flash` | DeepSeek |
 
 For Fireworks-hosted GLM 5.2, `FIREWORKS_GLM_REASONING_EFFORT` can set the effective reasoning tier. This setting is independent of the native GLM provider's `GLM_REASONING_EFFORT`.
+
+## TokenRouter (PaleBlueDot)
+
+TokenRouter is a Chat Completions gateway. cursorProxy supports three exact catalog IDs and does not advertise the rest of TokenRouter's catalog.
+
+| Feature | Detail |
+|---|---|
+| Routing | Exact IDs `moonshotai/kimi-k3`, `deepseek/deepseek-v4-pro-0813`, `deepseek/deepseek-v4-flash-0731`, or a `tokenrouter/` prefix. Matched before native Kimi and DeepSeek. |
+| Default model | None; an unsupported or missing ID returns HTTP 400. |
+| Reasoning reuse | Hit-only KV restore, scoped per catalog ID. Configure KV for multi-turn chats and tool loops. |
+| Vision | K3 receives images natively (base64 or `ms://`). Both DeepSeek V4 IDs use the vision bridge. |
+| Auth header | `Authorization: Bearer <TOKENROUTER_API_KEY>` |
+| Upstream docs | [TokenRouter docs](https://www.tokenrouter.com/docs) |
+
+| Client model ID | Routes to | Notes |
+|---|---|---|
+| `cursorproxy/moonshotai/kimi-k3` | TokenRouter | K3 sanitizer: always-on thinking, `reasoning_effort: max`, no `thinking` object. |
+| `cursorproxy/kimi-k3` | Moonshot / Kimi | Native Kimi path is unchanged. |
+| `cursorproxy/deepseek/deepseek-v4-flash-0731` | TokenRouter | Vision bridge; tool requests replay historical reasoning. |
+| `cursorproxy/deepseek-v4-flash` | DeepSeek | Native DeepSeek path is unchanged. |
+
+`developer` roles are rewritten to `system` because TokenRouter rejects `developer`. Native DeepSeek `thinking` / `DEEPSEEK_REASONING_EFFORT` injection is not applied on this gateway.
+
+Advertise the three IDs with `CURSORPROXY_MODELS`. Optional `UPSTREAM_TOKENROUTER` accepts the base URL with or without a trailing `/v1`.
 
 ## OpenAI-compatible (`openaicompat`)
 

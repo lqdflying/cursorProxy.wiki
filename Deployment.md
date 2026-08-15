@@ -21,6 +21,7 @@ Before deploying, prepare:
 | Xiaomi MiMo | `MIMO_API_KEY` | [platform.xiaomimimo.com](https://platform.xiaomimimo.com) |
 | GLM / ZHIPU AI / Z.AI | `GLM_API_KEY` | [open.bigmodel.cn](https://open.bigmodel.cn) or [z.ai](https://z.ai) |
 | Fireworks AI | `FIREWORKS_API_KEY` | [fireworks.ai](https://fireworks.ai) |
+| TokenRouter | `TOKENROUTER_API_KEY` | [tokenrouter.com](https://www.tokenrouter.com) |
 | Azure Foundry | `AZURE_FOUNDRY_API_KEY`, `AZURE_FOUNDRY_RESOURCE` | [ai.azure.com](https://ai.azure.com) |
 
 ## Step 1: Set up KV storage

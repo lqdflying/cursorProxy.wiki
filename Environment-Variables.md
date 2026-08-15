@@ -9,7 +9,7 @@ User-facing reference of environment variables grouped by category.
 | Variable | Required | Description |
 |---|---|---|
 | `CURSORPROXY_API_KEY` | **Recommended** | Client auth secret (`Authorization: Bearer ...` or `x-api-key`). If unset, the proxy does not authenticate clients (local dev only). |
-| `CURSORPROXY_MODELS` | No | Comma- or newline-separated bare model IDs for `GET /v1/models` discovery. Duplicates are removed. Example: `MiniMax-M3,deepseek-v4-flash,kimi-k3,mimo-v2.5-pro,GLM-5.2` |
+| `CURSORPROXY_MODELS` | No | Comma- or newline-separated bare model IDs for `GET /v1/models` discovery. Duplicates are removed. Example: `MiniMax-M3,deepseek-v4-flash,kimi-k3,mimo-v2.5-pro,GLM-5.2`. TokenRouter catalog IDs: `moonshotai/kimi-k3,deepseek/deepseek-v4-pro-0813,deepseek/deepseek-v4-flash-0731` |
 
 ---
 
@@ -24,6 +24,7 @@ User-facing reference of environment variables grouped by category.
 | `MIMO_API_KEY` | For MiMo | Upstream Xiaomi MiMo API key |
 | `GLM_API_KEY` | For GLM | Upstream ZHIPU AI / Z.AI API key |
 | `FIREWORKS_API_KEY` | For Fireworks AI | Upstream Fireworks API key |
+| `TOKENROUTER_API_KEY` | For TokenRouter | Upstream PaleBlueDot TokenRouter API key |
 | `GLM_REASONING_EFFORT` | No | Native GLM (provider `glm`) GLM-5.2+ reasoning effort: `max` (default), `xhigh`, `high`, `medium`, `low`, `minimal`, `none`. Stripped automatically for older GLM models. Overrides any client-sent value. |
 | `FIREWORKS_GLM_REASONING_EFFORT` | No | Fireworks-hosted GLM 5.2 reasoning effort. Effective levels are `max` (default, deep reasoning) and `high` (enhanced reasoning); `xhigh`/`low`/`medium` are accepted but collapsed upstream, and `none` disables thinking. Independent of `GLM_REASONING_EFFORT`. Overrides any client-sent value. |
 
@@ -61,6 +62,7 @@ See [Compatible Providers](Compatible-Providers) for detailed usage.
 | `UPSTREAM_MIMO` | `https://api.xiaomimimo.com` | Override MiMo base URL. Token Plan: `https://token-plan-cn.xiaomimimo.com` |
 | `UPSTREAM_GLM` | `https://open.bigmodel.cn/api/coding/paas/v4` | Override GLM Coding Plan base URL. Set `https://api.z.ai/api/coding/paas/v4` for the global Z.AI endpoint |
 | `UPSTREAM_FIREWORKS` | `https://api.fireworks.ai/inference` | Override Fireworks AI base URL |
+| `UPSTREAM_TOKENROUTER` | `https://api.tokenrouter.com/v1` | Override TokenRouter base URL. Accepts the value with or without a trailing `/v1` |
 
 > [!NOTE]
 > Each `UPSTREAM_*` value is the upstream **base URL**. Before forwarding, the proxy sets `Host` to that URL's hostname. Azure Foundry Kimi is the exception: `Host` comes from the fully resolved request URL. GLM uses the Coding Plan base without a `/v1` segment; the proxy appends `/chat/completions` directly.
@@ -102,7 +104,7 @@ See [Azure](Azure) for detailed Azure configuration.
 > [!WARNING]
 > If **none** of `REDIS_URL`, `KV_URL`+`KV_TOKEN`, or an EdgeOne Pages KV binding are set, the proxy still runs but **all KV-backed features are disabled**:
 >
-> - Multi-turn reasoning quality degrades on DeepSeek / Kimi / MiMo / MiniMax / GLM. Kimi K3 specifically requires complete prior assistant reasoning, so follow-up turns and tool loops can fail when its cached reasoning is unavailable.
+> - Multi-turn reasoning quality degrades on DeepSeek / Kimi / MiMo / MiniMax / GLM / TokenRouter. Kimi K3 and TokenRouter K3 specifically require complete prior assistant reasoning, so follow-up turns and tool loops can fail when cached reasoning is unavailable.
 > - Azure OpenAI and OpenAI-compatible Responses-mode `previous_response_id` chaining falls back to stateless mode
 > - Claude adaptive thinking regenerated from scratch every turn
 > - Vision descriptions recomputed on every paste

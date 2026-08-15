@@ -13,6 +13,10 @@ MINIMAX_API_KEY=sk-xxxxxxxx
 MIMO_API_KEY=sk-xxxxxxxx
 GLM_API_KEY=sk-xxxxxxxx
 
+# Optional: PaleBlueDot TokenRouter (exact catalog IDs only)
+# TOKENROUTER_API_KEY=sk-xxxxxxxx
+# Add to CURSORPROXY_MODELS: moonshotai/kimi-k3,deepseek/deepseek-v4-pro-0813,deepseek/deepseek-v4-flash-0731
+
 # Expose models via GET /v1/models
 CURSORPROXY_MODELS=MiniMax-M3,deepseek-v4-flash,kimi-k3,mimo-v2.5-pro,GLM-5.2
 
@@ -47,6 +51,7 @@ The upstream provider is chosen from the `model` field in each request:
 
 | Model prefix | Provider | Endpoint |
 |---|---|---|
+| Exact IDs `moonshotai/kimi-k3`, `deepseek/deepseek-v4-pro-0813`, `deepseek/deepseek-v4-flash-0731`, or `tokenrouter/` prefix | TokenRouter | `https://api.tokenrouter.com/v1` |
 | `deepseek*` | DeepSeek | `https://api.deepseek.com` |
 | `kimi*` | Kimi | `https://api.moonshot.ai` |
 | `minimax*` / `MiniMax*` | MiniMax | `https://api.minimax.io` |
@@ -56,6 +61,9 @@ The upstream provider is chosen from the `model` field in each request:
 | `gpt-*` / `o*` | Azure OpenAI | See [Azure](Azure) |
 
 A `cursorproxy/` prefix (or legacy `azure/`) is automatically stripped before forwarding. The `GET /v1/models` endpoint returns models from `CURSORPROXY_MODELS` as `cursorproxy/<id>`.
+
+> [!IMPORTANT]
+> TokenRouter catalog IDs are matched **before** native `kimi*` and `deepseek*` rules. Use `cursorproxy/moonshotai/kimi-k3` for TokenRouter K3 and `cursorproxy/kimi-k3` for native Moonshot. Missing or unsupported IDs on the `/tokenrouter/v1` route are rejected; the proxy does not fall back to DeepSeek.
 
 > [!NOTE]
 > The `openaicompat` provider (reached via the `/openaicompat/v1/` route or the `compatible-*` model aliases such as `compatible-gpt-5.6`) defaults to **Chat Completions** passthrough. Chat mode supports `passthrough|facade|remote`. Responses mode supports `OPENAICOMPAT_CACHE_HIT_MODE=default|sub2api|halo|passion8`. `OPENAICOMPAT_WIRE_API` selects the active branch. Probe the upstream before choosing a non-default mode; see [Compatible Providers](Compatible-Providers).
@@ -94,6 +102,7 @@ Returns configured models with `cursorproxy/` prefix:
 | MiniMax | `MiniMax-M3`, `MiniMax-M2.7`, `MiniMax-M2.5` |
 | MiMo | `mimo-v2.5-pro`, `mimo-v2.5`, `mimo-v2-flash`, `mimo-v2-omni` |
 | GLM | `GLM-5.2`, `glm-5.2`, `glm-5.2[1m]` |
+| TokenRouter | `moonshotai/kimi-k3`, `deepseek/deepseek-v4-pro-0813`, `deepseek/deepseek-v4-flash-0731` |
 | Azure OpenAI | `gpt-5.5`, `gpt-5.3-codex`, `o4-mini`, `gpt-general` (alias) |
 | Azure Anthropic | `claude-sonnet-4-6`, `claude-opus-4-7`, `claude-haiku-4-5` |
 
@@ -102,6 +111,6 @@ Returns configured models with `cursorproxy/` prefix:
 ## See Also
 
 - [Environment Variables](Environment-Variables) — Full env var reference with defaults
-- [Provider Behavior](Provider-Behavior) — DeepSeek, Kimi, MiniMax, MiMo, GLM, and compatible-provider behavior details
+- [Provider Behavior](Provider-Behavior) — DeepSeek, Kimi, MiniMax, MiMo, GLM, TokenRouter, and compatible-provider behavior details
 - [Azure](Azure) — Azure Foundry alias, Kimi endpoint, and content filter
 - [Deployment](Deployment) — Platform-specific deployment guides
