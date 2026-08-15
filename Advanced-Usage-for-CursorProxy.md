@@ -80,7 +80,7 @@ Add the following to your VS Code `settings.json`:
 | `mimo-v2.5-pro` | Xiaomi MiMo | (see upstream docs) | ✅ (via proxy vision bridge) | Thinking enabled by proxy |
 | `mimo-v2.5` | Xiaomi MiMo | (see upstream docs) | ✅ (native multimodal) | Thinking enabled by proxy |
 | `GLM-5.2` | GLM / ZHIPU AI | (see upstream docs) | ✅ (via proxy vision bridge) | Preserved thinking enabled by proxy |
-| `moonshotai/kimi-k3` | TokenRouter | 1,048,576 tokens | ✅ (native base64 / `ms://`) | Always-on preserved thinking at `max` effort |
+| `moonshotai/kimi-k3` | TokenRouter | 1,048,576 tokens | ✅ (native base64) | Always-on preserved thinking at `max` effort |
 | `deepseek/deepseek-v4-pro-0813` | TokenRouter | (see upstream docs) | ✅ (via proxy vision bridge) | Hit-only reasoning restore; tool loops replay prior reasoning |
 | `deepseek/deepseek-v4-flash-0731` | TokenRouter | (see upstream docs) | ✅ (via proxy vision bridge) | Hit-only reasoning restore; tool loops replay prior reasoning |
 

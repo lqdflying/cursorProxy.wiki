@@ -162,7 +162,7 @@ TokenRouter is a Chat Completions gateway. cursorProxy supports three exact cata
 | Routing | Exact IDs `moonshotai/kimi-k3`, `deepseek/deepseek-v4-pro-0813`, `deepseek/deepseek-v4-flash-0731`, or a `tokenrouter/` prefix. Matched before native Kimi and DeepSeek. |
 | Default model | None; an unsupported or missing ID returns HTTP 400. |
 | Reasoning reuse | Hit-only KV restore, scoped per catalog ID. Configure KV for multi-turn chats and tool loops. |
-| Vision | K3 receives images natively (base64 or `ms://`). Both DeepSeek V4 IDs use the vision bridge. |
+| Vision | K3 receives images natively as base64 data. Both DeepSeek V4 IDs use the vision bridge. |
 | Auth header | `Authorization: Bearer <TOKENROUTER_API_KEY>` |
 | Upstream docs | [TokenRouter docs](https://www.tokenrouter.com/docs) |
 
