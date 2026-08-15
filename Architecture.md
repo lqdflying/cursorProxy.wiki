@@ -66,7 +66,7 @@ KV storage is optional for basic routing but strongly recommended. It powers:
 | Claude thinking reuse | Claude adaptive-thinking blocks can be reused on follow-up turns. |
 | Image-description cache | Repeated screenshots do not need to be described again. |
 
-If KV is missing, cursorProxy falls back to stateless behavior where possible. Some providers may produce lower-quality follow-ups or require more tokens.
+If KV is missing, cursorProxy falls back to stateless behavior where possible. Some providers may produce lower-quality follow-ups or require more tokens. TokenRouter K3 and TokenRouter DeepSeek tool loops in particular need KV so prior reasoning can be restored.
 
 ## Vision behavior
 

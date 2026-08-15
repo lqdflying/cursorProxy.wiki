@@ -6,7 +6,7 @@ While cursorProxy is designed primarily for **Cursor IDE**, its OpenAI-compatibl
 
 ## OAI VSCode Plugin
 
-The [OAI VSCode Plugin](https://marketplace.visualstudio.com/items?itemName=oaicopilot.oaicopilot) (OAI Copilot) is an alternative AI assistant for VS Code that connects to any OpenAI-compatible API endpoint. You can point it at your cursorProxy instance to use DeepSeek, Kimi, MiniMax, MiMo, GLM, and Azure-backed models directly inside VS Code.
+The [OAI VSCode Plugin](https://marketplace.visualstudio.com/items?itemName=oaicopilot.oaicopilot) (OAI Copilot) is an alternative AI assistant for VS Code that connects to any OpenAI-compatible API endpoint. You can point it at your cursorProxy instance to use DeepSeek, Kimi, MiniMax, MiMo, GLM, TokenRouter, and Azure-backed models directly inside VS Code.
 
 ### Configuration
 
@@ -45,6 +45,21 @@ Add the following to your VS Code `settings.json`:
       "vision": true,
       "context_length": 131072,
       "max_tokens": 65536
+    },
+    {
+      "id": "moonshotai/kimi-k3",
+      "owned_by": "tokenrouter",
+      "vision": true,
+      "context_length": 1048576,
+      "max_tokens": 1048576,
+      "reasoning_effort": "max"
+    },
+    {
+      "id": "deepseek/deepseek-v4-flash-0731",
+      "owned_by": "tokenrouter",
+      "vision": true,
+      "context_length": 1048576,
+      "max_tokens": 65536
     }
   ]
 }
@@ -65,6 +80,9 @@ Add the following to your VS Code `settings.json`:
 | `mimo-v2.5-pro` | Xiaomi MiMo | (see upstream docs) | ✅ (via proxy vision bridge) | Thinking enabled by proxy |
 | `mimo-v2.5` | Xiaomi MiMo | (see upstream docs) | ✅ (native multimodal) | Thinking enabled by proxy |
 | `GLM-5.2` | GLM / ZHIPU AI | (see upstream docs) | ✅ (via proxy vision bridge) | Preserved thinking enabled by proxy |
+| `moonshotai/kimi-k3` | TokenRouter | 1,048,576 tokens | ✅ (native base64 / `ms://`) | Always-on preserved thinking at `max` effort |
+| `deepseek/deepseek-v4-pro-0813` | TokenRouter | (see upstream docs) | ✅ (via proxy vision bridge) | Hit-only reasoning restore; tool loops replay prior reasoning |
+| `deepseek/deepseek-v4-flash-0731` | TokenRouter | (see upstream docs) | ✅ (via proxy vision bridge) | Hit-only reasoning restore; tool loops replay prior reasoning |
 
 ### How It Works
 
@@ -73,7 +91,7 @@ Add the following to your VS Code `settings.json`:
 3. **Reasoning reuse** and **vision bridging** work the same way they do for Cursor.
 4. The client receives a normal OpenAI-compatible response.
 
-See [Provider Behavior](Provider-Behavior) for provider-specific routing and vision details.
+See [Provider Behavior](Provider-Behavior) for provider-specific routing and vision details. Use TokenRouter catalog IDs such as `moonshotai/kimi-k3` rather than native `kimi-k3` if the request should go to PaleBlueDot TokenRouter.
 
 ### Setting the API Key
 
