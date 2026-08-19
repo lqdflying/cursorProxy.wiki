@@ -9,7 +9,7 @@ User-facing reference of environment variables grouped by category.
 | Variable | Required | Description |
 |---|---|---|
 | `CURSORPROXY_API_KEY` | **Recommended** | Client auth secret (`Authorization: Bearer ...` or `x-api-key`). If unset, the proxy does not authenticate clients (local dev only). |
-| `CURSORPROXY_MODELS` | No | Comma- or newline-separated bare model IDs for `GET /v1/models` discovery. Duplicates are removed. Example: `MiniMax-M3,deepseek-v4-flash,kimi-k3,mimo-v2.5-pro,GLM-5.2`. TokenRouter catalog IDs: `moonshotai/kimi-k3,deepseek/deepseek-v4-pro-0813,deepseek/deepseek-v4-flash-0731` |
+| `CURSORPROXY_MODELS` | No | Comma- or newline-separated bare model IDs for `GET /v1/models` discovery. Duplicates are removed. Example: `MiniMax-M3,deepseek-v4-flash,kimi-k3,mimo-v2.5-pro,GLM-5.2`. TokenRouter catalog IDs: `moonshotai/kimi-k3,deepseek/deepseek-v4-pro-0813,deepseek/deepseek-v4-flash-0731,qwen/qwen3.8-max` |
 
 ---
 

@@ -15,7 +15,7 @@ GLM_API_KEY=sk-xxxxxxxx
 
 # Optional: PaleBlueDot TokenRouter (exact catalog IDs only)
 # TOKENROUTER_API_KEY=sk-xxxxxxxx
-# Add to CURSORPROXY_MODELS: moonshotai/kimi-k3,deepseek/deepseek-v4-pro-0813,deepseek/deepseek-v4-flash-0731
+# Add to CURSORPROXY_MODELS: moonshotai/kimi-k3,deepseek/deepseek-v4-pro-0813,deepseek/deepseek-v4-flash-0731,qwen/qwen3.8-max
 
 # Expose models via GET /v1/models
 CURSORPROXY_MODELS=MiniMax-M3,deepseek-v4-flash,kimi-k3,mimo-v2.5-pro,GLM-5.2
@@ -51,7 +51,7 @@ The upstream provider is chosen from the `model` field in each request:
 
 | Model prefix | Provider | Endpoint |
 |---|---|---|
-| Exact IDs `moonshotai/kimi-k3`, `deepseek/deepseek-v4-pro-0813`, `deepseek/deepseek-v4-flash-0731`, or `tokenrouter/` prefix | TokenRouter | `https://api.tokenrouter.com/v1` |
+| Exact IDs `moonshotai/kimi-k3`, `deepseek/deepseek-v4-pro-0813`, `deepseek/deepseek-v4-flash-0731`, `qwen/qwen3.8-max`, or `tokenrouter/` prefix | TokenRouter | `https://api.tokenrouter.com/v1` |
 | `deepseek*` | DeepSeek | `https://api.deepseek.com` |
 | `kimi*` | Kimi | `https://api.moonshot.ai` |
 | `minimax*` / `MiniMax*` | MiniMax | `https://api.minimax.io` |
@@ -102,7 +102,7 @@ Returns configured models with `cursorproxy/` prefix:
 | MiniMax | `MiniMax-M3`, `MiniMax-M2.7`, `MiniMax-M2.5` |
 | MiMo | `mimo-v2.5-pro`, `mimo-v2.5`, `mimo-v2-flash`, `mimo-v2-omni` |
 | GLM | `GLM-5.2`, `glm-5.2`, `glm-5.2[1m]` |
-| TokenRouter | `moonshotai/kimi-k3`, `deepseek/deepseek-v4-pro-0813`, `deepseek/deepseek-v4-flash-0731` |
+| TokenRouter | `moonshotai/kimi-k3`, `deepseek/deepseek-v4-pro-0813`, `deepseek/deepseek-v4-flash-0731`, `qwen/qwen3.8-max` |
 | Azure OpenAI | `gpt-5.5`, `gpt-5.3-codex`, `o4-mini`, `gpt-general` (alias) |
 | Azure Anthropic | `claude-sonnet-4-6`, `claude-opus-4-7`, `claude-haiku-4-5` |
 

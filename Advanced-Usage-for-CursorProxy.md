@@ -83,6 +83,7 @@ Add the following to your VS Code `settings.json`:
 | `moonshotai/kimi-k3` | TokenRouter | 1,048,576 tokens | ✅ (native base64) | Always-on preserved thinking at `max` effort |
 | `deepseek/deepseek-v4-pro-0813` | TokenRouter | (see upstream docs) | ✅ (via proxy vision bridge) | Hit-only reasoning restore; tool loops replay prior reasoning |
 | `deepseek/deepseek-v4-flash-0731` | TokenRouter | (see upstream docs) | ✅ (via proxy vision bridge) | Hit-only reasoning restore; tool loops replay prior reasoning |
+| `qwen/qwen3.8-max` | TokenRouter | (see upstream docs) | ✅ (native images) | Cursor `thinking` stripped; `reasoning_effort` clamped to `xhigh`, `medium`, or `low` (`max`/`high` → `xhigh`) |
 
 ### How It Works
 
