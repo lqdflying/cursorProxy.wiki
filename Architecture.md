@@ -84,7 +84,7 @@ flowchart LR
     Bridge --> Text
 ```
 
-Native-vision models such as Kimi, TokenRouter K3, MiniMax M3, MiMo multimodal variants, Azure models, and visual GLM models receive images directly. Text-only models such as DeepSeek, TokenRouter DeepSeek V4, MiniMax M2.x, MiMo text-only variants, and GLM-5.2 use the vision bridge.
+Native-vision models such as Kimi, TokenRouter K3, TokenRouter Qwen3.8-Max, MiniMax M3, MiMo multimodal variants, Azure models, and visual GLM models receive images directly. Text-only models such as DeepSeek, TokenRouter DeepSeek V4, TokenRouter GLM 5.2 (`z-ai/glm-5.2`), MiniMax M2.x, MiMo text-only variants, and native GLM-5.2 (ZHIPU AI / Z.AI Coding Plan) use the vision bridge.
 
 ## Azure bridges
 

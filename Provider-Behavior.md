@@ -155,14 +155,14 @@ For Fireworks-hosted GLM 5.2, `FIREWORKS_GLM_REASONING_EFFORT` can set the effec
 
 ## TokenRouter (PaleBlueDot)
 
-TokenRouter is a Chat Completions gateway. cursorProxy supports four exact catalog IDs and does not advertise the rest of TokenRouter's catalog.
+TokenRouter is a Chat Completions gateway. cursorProxy supports five exact catalog IDs and does not advertise the rest of TokenRouter's catalog.
 
 | Feature | Detail |
 |---|---|
-| Routing | Exact IDs `moonshotai/kimi-k3`, `deepseek/deepseek-v4-pro-0813`, `deepseek/deepseek-v4-flash-0731`, `qwen/qwen3.8-max`, or a `tokenrouter/` prefix. Matched before native Kimi and DeepSeek. |
+| Routing | Exact IDs `moonshotai/kimi-k3`, `deepseek/deepseek-v4-pro-0813`, `deepseek/deepseek-v4-flash-0731`, `qwen/qwen3.8-max`, `z-ai/glm-5.2`, or a `tokenrouter/` prefix. Matched before native Kimi, DeepSeek, and GLM. |
 | Default model | None; an unsupported or missing ID returns HTTP 400. |
 | Reasoning reuse | Hit-only KV restore, scoped per catalog ID. Configure KV for multi-turn chats and tool loops. |
-| Vision | K3 and Qwen3.8-Max receive images natively as base64 data. Both DeepSeek V4 IDs use the vision bridge. |
+| Vision | K3 and Qwen3.8-Max receive images natively as base64 data. DeepSeek V4 and GLM 5.2 use the vision bridge. |
 | Auth header | `Authorization: Bearer <TOKENROUTER_API_KEY>` |
 | Upstream docs | [TokenRouter docs](https://www.tokenrouter.com/docs) |
 
@@ -173,10 +173,12 @@ TokenRouter is a Chat Completions gateway. cursorProxy supports four exact catal
 | `cursorproxy/deepseek/deepseek-v4-flash-0731` | TokenRouter | Vision bridge; tool requests replay historical reasoning. |
 | `cursorproxy/deepseek-v4-flash` | DeepSeek | Native DeepSeek path is unchanged. |
 | `cursorproxy/qwen/qwen3.8-max` | TokenRouter | Native images. Cursor `thinking` is stripped. Client `reasoning_effort` is clamped to `xhigh`, `medium`, or `low` (`max`/`high` → `xhigh`). DashScope `enable_thinking` / `preserve_thinking` are not injected. |
+| `cursorproxy/z-ai/glm-5.2` | TokenRouter | Vision bridge. Cursor `thinking` is stripped. Valid client `reasoning_effort` (`max`/`xhigh`/`high`/`medium`/`low`/`minimal`/`none`) is forwarded unchanged; invalid values are dropped. GLM-native `thinking` / `tool_stream` and DashScope `enable_thinking` / `preserve_thinking` are not injected. `max_completion_tokens` is not remapped to `max_tokens`. |
+| `cursorproxy/glm-5.2` | GLM (ZHIPU AI / Z.AI) | Native GLM path is unchanged. |
 
 `developer` roles are rewritten to `system` because TokenRouter rejects `developer`. Native DeepSeek `thinking` / `DEEPSEEK_REASONING_EFFORT` injection is not applied on this gateway.
 
-Advertise the four IDs with `CURSORPROXY_MODELS`. Optional `UPSTREAM_TOKENROUTER` accepts the base URL with or without a trailing `/v1`.
+Advertise the five IDs with `CURSORPROXY_MODELS`. Optional `UPSTREAM_TOKENROUTER` accepts the base URL with or without a trailing `/v1`.
 
 ## OpenAI-compatible (`openaicompat`)
 

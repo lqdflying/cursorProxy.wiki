@@ -84,6 +84,7 @@ Add the following to your VS Code `settings.json`:
 | `deepseek/deepseek-v4-pro-0813` | TokenRouter | (see upstream docs) | ✅ (via proxy vision bridge) | Hit-only reasoning restore; tool loops replay prior reasoning |
 | `deepseek/deepseek-v4-flash-0731` | TokenRouter | (see upstream docs) | ✅ (via proxy vision bridge) | Hit-only reasoning restore; tool loops replay prior reasoning |
 | `qwen/qwen3.8-max` | TokenRouter | (see upstream docs) | ✅ (native images) | Cursor `thinking` stripped; `reasoning_effort` clamped to `xhigh`, `medium`, or `low` (`max`/`high` → `xhigh`) |
+| `z-ai/glm-5.2` | TokenRouter | 1,000,000 tokens | ✅ (via proxy vision bridge) | Cursor `thinking` stripped; valid `reasoning_effort` forwarded; no GLM-native `thinking`/`tool_stream` injection |
 
 ### How It Works
 
