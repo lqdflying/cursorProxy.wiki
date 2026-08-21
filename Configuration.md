@@ -13,9 +13,9 @@ MINIMAX_API_KEY=sk-xxxxxxxx
 MIMO_API_KEY=sk-xxxxxxxx
 GLM_API_KEY=sk-xxxxxxxx
 
-# Optional: PaleBlueDot TokenRouter (exact catalog IDs only)
+# Optional: PaleBlueDot TokenRouter (family prefixes; client ID forwarded as-is)
 # TOKENROUTER_API_KEY=sk-xxxxxxxx
-# Add to CURSORPROXY_MODELS: moonshotai/kimi-k3,deepseek/deepseek-v4-pro-0813,deepseek/deepseek-v4-flash-0731,qwen/qwen3.8-max,z-ai/glm-5.2
+# Add to CURSORPROXY_MODELS: moonshotai/kimi-k3,deepseek/deepseek-v4-pro-0813,deepseek/deepseek-v4-flash-0731,qwen/qwen3.8-max,z-ai/glm-5.2,z-ai/glm-5.3
 
 # Expose models via GET /v1/models
 CURSORPROXY_MODELS=MiniMax-M3,deepseek-v4-flash,kimi-k3,mimo-v2.5-pro,GLM-5.2
@@ -51,7 +51,7 @@ The upstream provider is chosen from the `model` field in each request:
 
 | Model prefix | Provider | Endpoint |
 |---|---|---|
-| Exact IDs `moonshotai/kimi-k3`, `deepseek/deepseek-v4-pro-0813`, `deepseek/deepseek-v4-flash-0731`, `qwen/qwen3.8-max`, `z-ai/glm-5.2`, or `tokenrouter/` prefix | TokenRouter | `https://api.tokenrouter.com/v1` |
+| Family prefixes `moonshotai/kimi-k3*`, `deepseek/deepseek-v4-pro*`, `deepseek/deepseek-v4-flash*`, `qwen/qwen3.8-max*`, `z-ai/glm-5.2*`, `z-ai/glm-5.3*`, or `tokenrouter/` prefix | TokenRouter | `https://api.tokenrouter.com/v1` |
 | `deepseek*` | DeepSeek | `https://api.deepseek.com` |
 | `kimi*` | Kimi | `https://api.moonshot.ai` |
 | `minimax*` / `MiniMax*` | MiniMax | `https://api.minimax.io` |
@@ -63,7 +63,7 @@ The upstream provider is chosen from the `model` field in each request:
 A `cursorproxy/` prefix (or legacy `azure/`) is automatically stripped before forwarding. The `GET /v1/models` endpoint returns models from `CURSORPROXY_MODELS` as `cursorproxy/<id>`.
 
 > [!IMPORTANT]
-> TokenRouter catalog IDs are matched **before** native `kimi*`, `deepseek*`, and `glm*` rules. Use `cursorproxy/moonshotai/kimi-k3` for TokenRouter K3 and `cursorproxy/kimi-k3` for native Moonshot; use `cursorproxy/z-ai/glm-5.2` for TokenRouter GLM 5.2 and `cursorproxy/glm-5.2` for native GLM. Missing or unsupported IDs on the `/tokenrouter/v1` route are rejected; the proxy does not fall back to DeepSeek or GLM.
+> TokenRouter family prefixes are matched **before** native `kimi*`, `deepseek*`, and `glm*` rules. Use `cursorproxy/moonshotai/kimi-k3` for TokenRouter K3 and `cursorproxy/kimi-k3` for native Moonshot; use `cursorproxy/z-ai/glm-5.2` for TokenRouter GLM 5.2 and `cursorproxy/glm-5.2` for native GLM. The client catalog ID (including `-free`) is forwarded unchanged. Unknown stems on the `/tokenrouter/v1` route return `400 tokenrouter_model_unsupported`; if TokenRouter itself rejects an allowlisted ID such as `z-ai/glm-5.3`, that upstream 400 is returned as-is.
 
 > [!NOTE]
 > The `openaicompat` provider (reached via the `/openaicompat/v1/` route or the `compatible-*` model aliases such as `compatible-gpt-5.6`) defaults to **Chat Completions** passthrough. Chat mode supports `passthrough|facade|remote`. Responses mode supports `OPENAICOMPAT_CACHE_HIT_MODE=default|sub2api|halo|passion8`. `OPENAICOMPAT_WIRE_API` selects the active branch. Probe the upstream before choosing a non-default mode; see [Compatible Providers](Compatible-Providers).
@@ -102,7 +102,7 @@ Returns configured models with `cursorproxy/` prefix:
 | MiniMax | `MiniMax-M3`, `MiniMax-M2.7`, `MiniMax-M2.5` |
 | MiMo | `mimo-v2.5-pro`, `mimo-v2.5`, `mimo-v2-flash`, `mimo-v2-omni` |
 | GLM | `GLM-5.2`, `glm-5.2`, `glm-5.2[1m]` |
-| TokenRouter | `moonshotai/kimi-k3`, `deepseek/deepseek-v4-pro-0813`, `deepseek/deepseek-v4-flash-0731`, `qwen/qwen3.8-max`, `z-ai/glm-5.2` |
+| TokenRouter | `moonshotai/kimi-k3*`, `deepseek/deepseek-v4-pro*`, `deepseek/deepseek-v4-flash*`, `qwen/qwen3.8-max*`, `z-ai/glm-5.2*`, `z-ai/glm-5.3*` |
 | Azure OpenAI | `gpt-5.5`, `gpt-5.3-codex`, `o4-mini`, `gpt-general` (alias) |
 | Azure Anthropic | `claude-sonnet-4-6`, `claude-opus-4-7`, `claude-haiku-4-5` |
 
