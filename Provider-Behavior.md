@@ -6,15 +6,15 @@ Each provider has different routing, reasoning, vision, and configuration behavi
 
 | Provider | Default model | Reasoning reuse | Vision handling | Key env vars |
 |---|---|---|---|---|
-| DeepSeek | `deepseek-v4-flash` | Enabled | Vision bridge | `DEEPSEEK_API_KEY`, `DEEPSEEK_REASONING_EFFORT` |
+| DeepSeek | `deepseek-flash` | Enabled | Flash native; V4 Pro bridge | `DEEPSEEK_API_KEY`, `DEEPSEEK_REASONING_EFFORT` |
 | Kimi | `kimi-k3` | Enabled | Native image/video | `KIMI_API_KEY`, `UPSTREAM_KIMI` |
 | MiniMax | `MiniMax-M3` | Enabled | M3 native; M2.x bridge | `MINIMAX_API_KEY` |
-| MiMo | `mimo-v2.5-pro` | Enabled | Mixed by model | `MIMO_API_KEY`, `UPSTREAM_MIMO` |
-| GLM | `glm-5.2` | Enabled | `glm-5.2` bridge; visual models native | `GLM_API_KEY`, `UPSTREAM_GLM`, `GLM_REASONING_EFFORT` |
-| Fireworks AI | None | Model-dependent | Native | `FIREWORKS_API_KEY`, `FIREWORKS_GLM_REASONING_EFFORT` |
+| MiMo | `mimo-v2.6-pro` | Enabled | Flash/Pro Ultraspeed native; Pro bridge | `MIMO_API_KEY`, `UPSTREAM_MIMO` |
+| GLM | `glm-5.3` | Enabled | 5.3 bridge; Flash/FlashX native | `GLM_API_KEY`, `UPSTREAM_GLM`, `GLM_REASONING_EFFORT` |
+| Fireworks AI | None | Model-dependent | GLM-5p3 bridge; multimodal models native | `FIREWORKS_API_KEY`, `FIREWORKS_GLM_REASONING_EFFORT` |
 | TokenRouter | None | Hit-only KV restore | Mixed by model | `TOKENROUTER_API_KEY`, `UPSTREAM_TOKENROUTER` |
 | Azure OpenAI | None | Upstream state via KV | Native | `AZURE_FOUNDRY_API_KEY`, `AZURE_FOUNDRY_RESOURCE` |
-| Azure Anthropic | None | Claude thinking cache via KV | Native | `AZURE_FOUNDRY_API_KEY`, `AZURE_FOUNDRY_RESOURCE` |
+| Azure Anthropic | `claude-sonnet-5-5` | Claude thinking cache via KV | Native | `AZURE_FOUNDRY_API_KEY`, `AZURE_FOUNDRY_RESOURCE` |
 | OpenAI-compatible | Optional env default | Off by default | Native | `OPENAICOMPAT_API_KEY`, `UPSTREAM_OPENAICOMPAT` |
 | Anthropic-compatible | Optional env default | Off by default | Native | `ANTHROPICCOMPAT_API_KEY`, `UPSTREAM_ANTHROPICCOMPAT` |
 
@@ -23,9 +23,9 @@ Each provider has different routing, reasoning, vision, and configuration behavi
 | Feature | Detail |
 |---|---|
 | Reasoning reuse | Enabled through KV. |
-| Vision support | Text-only models use the vision bridge. |
-| Reasoning effort | `DEEPSEEK_REASONING_EFFORT=high` by default; `max` is also supported. |
-| Default model | `deepseek-v4-flash` (DeepSeek-V4-Flash, 1M context, dual Thinking / Non-Thinking modes. `deepseek-chat` and `deepseek-reasoner` were retired upstream on 2026-07-24.) |
+| Vision support | `deepseek-flash` receives images directly. `deepseek-v4-pro` uses the bridge. On the official API, legacy `deepseek-v4-flash` and `deepseek-v4-flash-vision-exp` redirect to Flash and also receive images directly. Custom endpoints keep their legacy bridge behavior. |
+| Reasoning effort | `low`, `high` (default), or `max` through `DEEPSEEK_REASONING_EFFORT`. The proxy keeps thinking enabled. |
+| Default model | `deepseek-flash` (V4.1 Flash). Explicit `deepseek-v4-pro` remains available. |
 | Upstream docs | [DeepSeek API](https://api-docs.deepseek.com) |
 
 DeepSeek reasoning models need prior reasoning restored on follow-up turns. Configure KV storage for reliable multi-turn behavior.
@@ -50,9 +50,8 @@ effort, and preserves K3-supported forced tool choices and
 | Model | Operator note |
 |---|---|
 | `kimi-k3` | Default and recommended model; always-on preserved thinking, 1M context, native image/video, and forced tool choice. |
-| `kimi-k2.7-code` | Coding model; preserved thinking is always on upstream. |
+| `kimi-k2.7-code`, `kimi-k2.7-code-highspeed` | Coding models; preserved thinking is always on upstream. Both use fixed sampling and automatic tool choice. |
 | `kimi-k2.6` | Thinking is on by default and can preserve prior reasoning. |
-| `kimi-k2.5` | Thinking is on by default. |
 
 > [!IMPORTANT]
 > Configure KV storage for K3 multi-turn chats and tool loops. Moonshot requires
@@ -63,6 +62,8 @@ effort, and preserves K3-supported forced tool choices and
 > Azure Foundry Kimi routes through the `kimi` provider. Set `KIMI_API_KEY` to your Azure Foundry key and `UPSTREAM_KIMI` to your Azure endpoint without the trailing `/v1/`. See [Azure](Azure) for details.
 
 ## MiniMax
+
+`MiniMax-M3.1-Flash-Preview` is opt-in and currently requires M Plan/MiniMax Code preview access. It uses adaptive thinking with `low`, `medium`, `high`, `xhigh`, or `max` effort (default `max`). Disabling thinking or split reasoning returns HTTP 400. `MiniMax-M3` remains the default and still supports disabled thinking. The proxy reuses both current string reasoning and legacy structured reasoning; existing M2.7 and M2.7-highspeed routes remain available. See the [MiniMax model guide](https://platform.minimax.io/docs/guides/models-intro).
 
 ### MiniMax M3
 
@@ -91,8 +92,8 @@ Upstream docs: [Chat Completions API](https://platform.minimax.io/docs/api-refer
 | Feature | Detail |
 |---|---|
 | Reasoning reuse | Enabled through KV. |
-| Vision support | `mimo-v2.5` and `mimo-v2-omni` are natively vision-capable; other variants use the vision bridge. |
-| Default model | `mimo-v2.5-pro` |
+| Vision support | `mimo-v2.6-flash` and `mimo-v2.6-pro-ultraspeed` accept native images; `mimo-v2.6-pro` uses the bridge. Legacy multimodal routes remain recognized. |
+| Default model | `mimo-v2.6-pro`; thinking is enabled by the proxy. |
 | Upstream docs | [MiMo API](https://platform.xiaomimimo.com/docs/en-US/api/chat/openai-api) |
 
 ### Standard API vs Token Plan
@@ -109,14 +110,16 @@ One deployment uses one MiMo base URL. Run separate proxy deployments if you nee
 | Feature | Detail |
 |---|---|
 | Reasoning reuse | Enabled through KV when prior reasoning is available. |
-| Reasoning effort | `GLM_REASONING_EFFORT=max` by default for GLM-5.2+. |
-| Vision support | `glm-5.2` uses the vision bridge; allowlisted visual GLM models are forwarded natively. |
-| Default model | `glm-5.2` |
+| Reasoning effort | Native GLM-5.3, Flash and FlashX accept `low`, `high`, `max` (default). Thinking is always on. |
+| Vision support | `glm-5.3` uses the bridge; `glm-5.3-flash` and `glm-5.3-flashx` receive images directly. |
+| Default model | `glm-5.3` |
 | Default upstream | `https://open.bigmodel.cn/api/coding/paas/v4` |
 | Global endpoint | Set `UPSTREAM_GLM=https://api.z.ai/api/coding/paas/v4` |
 | Upstream docs | [Z.AI Developer Docs](https://docs.z.ai) / [ZHIPU AI Docs](https://docs.bigmodel.cn) |
 
-Allowed `GLM_REASONING_EFFORT` values are `max`, `xhigh`, `high`, `medium`, `low`, `minimal`, and `none`. Older GLM models that do not support reasoning effort ignore this behavior.
+`GLM_REASONING_EFFORT` overrides the client effort, then the default applies. Invalid explicit native 5.3 settings return HTTP 400. GLM-5.2 and custom gateways retain the broader `max`, `xhigh`, `high`, `medium`, `low`, `minimal`, `none` behavior; pre-5.2 models have effort stripped.
+
+`glm-5.3-flashx` requires the standard endpoint, such as `UPSTREAM_GLM=https://api.z.ai/api/paas/v4`; Coding Plan requests return a clear HTTP 400. `glm-5.3-flash` is available on Coding Plan. See [GLM 5.3](https://docs.z.ai/guides/llm/glm-5.3) and [Flash/FlashX](https://docs.z.ai/guides/llm/glm-5.3-flash).
 
 ## Azure Foundry
 
@@ -137,7 +140,7 @@ Fireworks hosts open-source models through an OpenAI-compatible API.
 |---|---|
 | Routing | Use the `fireworks/` prefix or fully qualified Fireworks model IDs. |
 | Reasoning reuse | Applied for known reasoning-capable families and explicit preservation settings. |
-| Vision bridge | Not applied by default. |
+| Vision bridge | Applied to text-only `accounts/fireworks/models/glm-5p3`. Other documented multimodal examples receive images directly. |
 | Default model | None; specify a model. |
 | Auth header | `Authorization: Bearer <FIREWORKS_API_KEY>` |
 | Upstream docs | [Fireworks AI Docs](https://docs.fireworks.ai) |
@@ -146,12 +149,15 @@ Examples:
 
 | Client model ID | Routes to |
 |---|---|
-| `cursorproxy/fireworks/kimi-k2p7-code` | Fireworks AI |
-| `cursorproxy/kimi-k2.7-code` | Moonshot / Kimi |
-| `cursorproxy/fireworks/deepseek-v3p2` | Fireworks AI |
-| `cursorproxy/deepseek-v4-flash` | DeepSeek |
+| `cursorproxy/fireworks/kimi-k3` | `accounts/fireworks/models/kimi-k3` |
+| `cursorproxy/fireworks/deepseek-v4p1-flash` | `accounts/fireworks/models/deepseek-v4p1-flash` |
+| `cursorproxy/fireworks/glm-5p3` | `accounts/fireworks/models/glm-5p3` |
+| `cursorproxy/fireworks/glm-5p3-flash` | `accounts/fireworks/models/glm-5p3-flash` |
+| `cursorproxy/fireworks/minimax-m3` | `accounts/fireworks/models/minimax-m3` |
 
 For Fireworks-hosted GLM 5.2, `FIREWORKS_GLM_REASONING_EFFORT` can set the effective reasoning tier. This setting is independent of the native GLM provider's `GLM_REASONING_EFFORT`.
+
+That override remains limited to GLM 5.2. Current hosted models preserve the client effort or use Fireworks' default; native Kimi/GLM restrictions do not apply. Check the [Fireworks quickstart](https://docs.fireworks.ai/getting-started/quickstart) and [serverless catalog](https://docs.fireworks.ai/serverless/pricing) for your account's available models.
 
 ## TokenRouter (PaleBlueDot)
 
@@ -181,6 +187,8 @@ TokenRouter is a Chat Completions gateway. cursorProxy matches first-version fam
 
 Advertise chosen IDs (including `-free` variants) with `CURSORPROXY_MODELS`. Optional `UPSTREAM_TOKENROUTER` accepts the base URL with or without a trailing `/v1`.
 
+The October refresh does not expand TokenRouter's catalog. New IDs need authenticated catalog verification; native vendor model availability does not establish gateway availability.
+
 ## OpenAI-compatible (`openaicompat`)
 
 Use `openaicompat` for endpoints that speak OpenAI Chat Completions or, when enabled, OpenAI Responses.
@@ -188,7 +196,7 @@ Use `openaicompat` for endpoints that speak OpenAI Chat Completions or, when ena
 | Feature | Detail |
 |---|---|
 | Default mode | Chat Completions passthrough. |
-| Model aliases | `compatible-gpt-5.6` → `gpt-5.6-sol`; legacy `compatible-gpt-5.5`, `cursor-openai-5.5` |
+| Model aliases | `compatible-gpt-6.1-sol`, `compatible-gpt-6-astra`, `compatible-gpt-6-luna` forward the exact ID after `compatible-`. Existing GPT-5 aliases keep their targets. |
 | Reasoning cache | Off by default; opt in with `OPENAICOMPAT_REASONING_CACHE=true` in Chat mode. |
 | Chat cache modes | `facade` or `remote` with `OPENAICOMPAT_CHAT_CACHE_MODE`. |
 | Responses mode | `OPENAICOMPAT_WIRE_API=responses` routes chat requests to upstream `/v1/responses`. |
@@ -202,9 +210,23 @@ Use `anthropiccompat` for endpoints that speak Anthropic Messages API.
 
 | Feature | Detail |
 |---|---|
-| Model aliases | `compatible-claude-sonnet-4-6`, `compatible-claude-opus-4-6` |
+| Model aliases | `compatible-claude-sonnet-5-5`, `compatible-claude-opus-5-5`, `compatible-claude-haiku-5-5`, `compatible-claude-fable-5-1`. Older aliases remain available. |
 | Auth modes | `api-key` or `bearer` via `ANTHROPICCOMPAT_AUTH_MODE` |
 | Response format | Anthropic responses are returned to clients in OpenAI-compatible format. |
 | Thinking cache | Off by default; opt in with `ANTHROPICCOMPAT_THINKING_CACHE=true`. |
 
 See [Compatible Providers](Compatible-Providers) for setup recipes.
+
+## Retirement and migration notes — October 18, 2026
+
+These changes update defaults and recommendations. They do not remove explicitly configured IDs from `CURSORPROXY_MODELS`, rewrite legacy aliases, or edit production environment settings. Upstream providers can still reject retired IDs.
+
+| Provider | Operator action |
+|---|---|
+| DeepSeek | Replace retired `deepseek-chat` / `deepseek-reasoner` with `deepseek-flash` or V4 Pro. Their shutdown was July 24. Official old Flash aliases currently redirect; prefer the canonical new ID. [Updates](https://api-docs.deepseek.com/updates) |
+| MiMo | Replace V2.5 Pro/V2.5 catalog entries with V2.6 choices before **October 21, 2026, 10:00 UTC+8**. Automatic migration began October 14; explicit old IDs are scheduled to stop working. [MiMo platform](https://platform.xiaomimimo.com/) |
+| Kimi | Remove K2.5 and moonshot-v1 recommendations (retired August 31), plus earlier K2 preview/thinking IDs. K3, K2.7 Code/Highspeed and K2.6 remain the supported choices here. [Models](https://platform.moonshot.ai/docs/models) |
+| Fireworks | Replace removed serverless GLM 5.2, Kimi K2.6/K2.7 Code and older dated V4 Flash/Pro examples with the current IDs above. September 25 serverless removals do not establish dedicated deployment retirement. [Serverless models](https://docs.fireworks.ai/serverless/pricing) |
+| OpenAI | Prefer GPT-6 for new setups. Older GPT-4o/4.1 snapshots have January 14, 2027 retirement notices; check the exact ID. GPT-5.5/5.6 aliases remain supported. Azure has a separate deployment lifecycle. [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations) |
+| Claude | Move new setups to the listed 5.x models; Sonnet 4.5 retirement is November 30. Sonnet/Opus 4.6 routes remain available. [Claude deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations) |
+| MiniMax | Keep M3 as the default; enable M3.1 Preview only with access. M2.7/highspeed remain available; older M2 recommendations are legacy, with no shutdown date asserted here. |

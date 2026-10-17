@@ -17,7 +17,7 @@ Add the following to your VS Code `settings.json`:
   "oaicopilot.baseUrl": "https://<your-host>/v1",
   "oaicopilot.models": [
     {
-      "id": "deepseek-v4-flash",
+      "id": "deepseek-flash",
       "owned_by": "deepseek",
       "vision": true,
       "context_length": 1048576,
@@ -33,14 +33,14 @@ Add the following to your VS Code `settings.json`:
       "reasoning_effort": "max"
     },
     {
-      "id": "minimax-m2.7",
+      "id": "MiniMax-M2.7",
       "owned_by": "minimax",
       "vision": true,
       "context_length": 196608,
       "max_tokens": 65536
     },
     {
-      "id": "GLM-5.2",
+      "id": "glm-5.3",
       "owned_by": "zhipu",
       "vision": true,
       "context_length": 131072,
@@ -72,14 +72,14 @@ Add the following to your VS Code `settings.json`:
 
 | Model | Provider | Context Length | Vision | Reasoning |
 |---|---|---|---|---|
-| `deepseek-v4-flash` | DeepSeek | 1,048,576 tokens | ✅ (via proxy vision bridge) | High-effort reasoning (proxy default) |
+| `deepseek-flash` | DeepSeek | 1,048,576 tokens | ✅ (native) | High-effort reasoning (proxy default) |
 | `kimi-k3` | Moonshot/Kimi | 1,048,576 tokens | ✅ (native base64 / `ms://` image and video) | Always-on preserved thinking at `max` effort |
 | `kimi-k2.7-code` | Moonshot/Kimi | 256,000 tokens | ✅ (native) | Always-on thinking (proxy omits `thinking` param) |
 | `kimi-k2.6` | Moonshot/Kimi | 256,000 tokens | ✅ (native) | Thinking on by default |
-| `minimax-m2.7` | MiniMax | 196,608 tokens | ✅ (via proxy vision bridge) | — |
-| `mimo-v2.5-pro` | Xiaomi MiMo | (see upstream docs) | ✅ (via proxy vision bridge) | Thinking enabled by proxy |
-| `mimo-v2.5` | Xiaomi MiMo | (see upstream docs) | ✅ (native multimodal) | Thinking enabled by proxy |
-| `GLM-5.2` | GLM / ZHIPU AI | (see upstream docs) | ✅ (via proxy vision bridge) | Preserved thinking enabled by proxy |
+| `MiniMax-M2.7` | MiniMax | 196,608 tokens | ✅ (via proxy vision bridge) | — |
+| `mimo-v2.6-pro` | Xiaomi MiMo | (see upstream docs) | ✅ (via proxy vision bridge) | Thinking enabled by proxy |
+| `mimo-v2.6-flash` | Xiaomi MiMo | (see upstream docs) | ✅ (native multimodal) | Thinking enabled by proxy |
+| `glm-5.3` | GLM / ZHIPU AI | (see upstream docs) | ✅ (via proxy vision bridge) | Preserved thinking enabled by proxy |
 | `moonshotai/kimi-k3` | TokenRouter | 1,048,576 tokens | ✅ (native base64) | Always-on preserved thinking at `max` effort |
 | `deepseek/deepseek-v4-pro-0813` | TokenRouter | (see upstream docs) | ✅ (via proxy vision bridge) | Hit-only reasoning restore; tool loops replay prior reasoning |
 | `deepseek/deepseek-v4-flash-0731` | TokenRouter | (see upstream docs) | ✅ (via proxy vision bridge) | Hit-only reasoning restore; tool loops replay prior reasoning |

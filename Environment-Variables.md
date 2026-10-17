@@ -9,7 +9,7 @@ User-facing reference of environment variables grouped by category.
 | Variable | Required | Description |
 |---|---|---|
 | `CURSORPROXY_API_KEY` | **Recommended** | Client auth secret (`Authorization: Bearer ...` or `x-api-key`). If unset, the proxy does not authenticate clients (local dev only). |
-| `CURSORPROXY_MODELS` | No | Comma- or newline-separated bare model IDs for `GET /v1/models` discovery. Duplicates are removed. Example: `MiniMax-M3,deepseek-v4-flash,kimi-k3,mimo-v2.5-pro,GLM-5.2`. TokenRouter family prefixes (client ID forwarded as-is, including `-free`): `moonshotai/kimi-k3,deepseek/deepseek-v4-pro-0813,deepseek/deepseek-v4-flash-0731,qwen/qwen3.8-max,z-ai/glm-5.2,z-ai/glm-5.3` |
+| `CURSORPROXY_MODELS` | No | Comma- or newline-separated bare model IDs for `GET /v1/models` discovery. Duplicates are removed. Example: `MiniMax-M3,deepseek-flash,kimi-k3,mimo-v2.6-pro,glm-5.3`. TokenRouter family prefixes (client ID forwarded as-is, including `-free`): `moonshotai/kimi-k3,deepseek/deepseek-v4-pro-0813,deepseek/deepseek-v4-flash-0731,qwen/qwen3.8-max,z-ai/glm-5.2,z-ai/glm-5.3` |
 
 ---
 
@@ -18,14 +18,14 @@ User-facing reference of environment variables grouped by category.
 | Variable | Required | Description |
 |---|---|---|
 | `DEEPSEEK_API_KEY` | For DeepSeek | Upstream DeepSeek API key |
-| `DEEPSEEK_REASONING_EFFORT` | No | Thinking effort: `high` (default) or `max` |
+| `DEEPSEEK_REASONING_EFFORT` | No | Thinking effort: `low`, `high` (default), or `max` |
 | `KIMI_API_KEY` | For Kimi | Upstream Kimi API key. For Azure Foundry Kimi, set this to the Azure Foundry key |
 | `MINIMAX_API_KEY` | For MiniMax | Upstream MiniMax API key (also reused for the default `minimax_vl` vision backend) |
 | `MIMO_API_KEY` | For MiMo | Upstream Xiaomi MiMo API key |
 | `GLM_API_KEY` | For GLM | Upstream ZHIPU AI / Z.AI API key |
 | `FIREWORKS_API_KEY` | For Fireworks AI | Upstream Fireworks API key |
 | `TOKENROUTER_API_KEY` | For TokenRouter | Upstream PaleBlueDot TokenRouter API key |
-| `GLM_REASONING_EFFORT` | No | Native GLM (provider `glm`) GLM-5.2+ reasoning effort: `max` (default), `xhigh`, `high`, `medium`, `low`, `minimal`, `none`. Stripped automatically for older GLM models. Overrides any client-sent value. |
+| `GLM_REASONING_EFFORT` | No | Native GLM-5.3/Flash/FlashX: `low`, `high`, `max` (default); invalid explicit settings return 400. GLM-5.2 and gateways retain their broader effort support. Pre-5.2 models strip effort. Env overrides client. |
 | `FIREWORKS_GLM_REASONING_EFFORT` | No | Fireworks-hosted GLM 5.2 reasoning effort. Effective levels are `max` (default, deep reasoning) and `high` (enhanced reasoning); `xhigh`/`low`/`medium` are accepted but collapsed upstream, and `none` disables thinking. Independent of `GLM_REASONING_EFFORT`. Overrides any client-sent value. |
 
 ---
@@ -36,7 +36,7 @@ User-facing reference of environment variables grouped by category.
 |---|---|---|
 | `OPENAICOMPAT_API_KEY` | For OpenAI-compatible | API key sent as `Authorization: Bearer` |
 | `UPSTREAM_OPENAICOMPAT` | No | Base URL. Default: `https://api.openai.com` |
-| `OPENAICOMPAT_DEFAULT_MODEL` | No | Default model when client omits it (e.g. `gpt-5.6-sol` for the `compatible-gpt-5.6` alias target) |
+| `OPENAICOMPAT_DEFAULT_MODEL` | No | Default model when client omits it (e.g. `gpt-6.1-sol` for the `compatible-gpt-6.1-sol` alias target) |
 | `OPENAICOMPAT_REASONING_CACHE` | No | `true` to enable reasoning bridge caching (default: off). Chat Completions mode only — ignored when `OPENAICOMPAT_WIRE_API=responses` |
 | `OPENAICOMPAT_WIRE_API` | No | `chat` (default) or `responses`. Selects the upstream wire format. `responses` routes `/v1/chat/completions` to upstream `/v1/responses` and enables `previous_response_id` state chaining via KV. Requires a KV backend. Invalid values fall back to `chat`. See [Compatible Providers — Responses API Mode](https://github.com/lqdflying/cursorProxy/wiki/Compatible-Providers#responses-api-mode) |
 | `OPENAICOMPAT_CHAT_CACHE_MODE` | No | `passthrough` (default), `facade`, or `remote`. Chat Completions mode only — `facade` normalizes raw Chat cache-hit usage into `usage.prompt_tokens_details.cached_tokens`; `remote` also injects/preserves a stable `prompt_cache_key` and forwards `Session_id` for upstream-owned state/cache mapping. Ignored when `OPENAICOMPAT_WIRE_API=responses`. |
@@ -45,7 +45,7 @@ User-facing reference of environment variables grouped by category.
 | `ANTHROPICCOMPAT_API_KEY` | For Anthropic-compatible | API key |
 | `UPSTREAM_ANTHROPICCOMPAT` | No | Base URL. Default: `https://api.anthropic.com` |
 | `ANTHROPICCOMPAT_AUTH_MODE` | No | `api-key` (default, sends `x-api-key`) or `bearer` (sends `Authorization: Bearer`) |
-| `ANTHROPICCOMPAT_DEFAULT_MODEL` | No | Default model when client omits it (e.g. `claude-sonnet-4-6`) |
+| `ANTHROPICCOMPAT_DEFAULT_MODEL` | No | Default model when client omits it (e.g. `claude-sonnet-5-5`) |
 | `ANTHROPICCOMPAT_THINKING_CACHE` | No | `true` to enable Claude thinking block caching (default: off) |
 
 See [Compatible Providers](Compatible-Providers) for detailed usage.
@@ -78,11 +78,11 @@ See [Compatible Providers](Compatible-Providers) for detailed usage.
 | `AZURE_OPENAI_API_VERSION` | No | Responses API version. Default: `2025-04-01-preview` |
 | `AZURE_OPENAI_ENDPOINT` | No | Override full OpenAI base URL |
 | `AZURE_ANTHROPIC_ENDPOINT` | No | Override full Anthropic base URL |
-| `AZURE_OPENAI_REASONING_EFFORT` | No | Force reasoning effort for all Azure OpenAI reasoning models: `none`, `minimal`, `low`, `medium`, `high`, `xhigh` |
-| `AZURE_OPENAI_GENERAL_ALIAS_TARGET` | For alias | Real Azure OpenAI deployment for `cursorproxy/gpt-general` (e.g. `gpt-5.5-mini`). Returns `503 azure_alias_unconfigured` if unset. |
+| `AZURE_OPENAI_REASONING_EFFORT` | No | Force reasoning effort for Azure OpenAI reasoning models: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`; `max` for GPT-6/GPT-5.6 |
+| `AZURE_OPENAI_GENERAL_ALIAS_TARGET` | For alias | Real Azure OpenAI deployment for `cursorproxy/gpt-general` (e.g. `gpt-6.1-sol`, using your actual deployment name). Returns `503 azure_alias_unconfigured` if unset. |
 | `AZURE_OPENAI_GENERAL_REASONING_EFFORT` | No | Alias-only override of reasoning effort. Precedence: alias > `AZURE_OPENAI_REASONING_EFFORT` > client value. |
-| `AZURE_ANTHROPIC_THINKING` | No | Default Claude thinking mode: `adaptive` or `disabled` |
-| `AZURE_ANTHROPIC_EFFORT` | No | Default Claude effort: `low`, `medium`, `high`, `max` |
+| `AZURE_ANTHROPIC_THINKING` | No | Default Claude thinking mode. New models: `adaptive`; Sonnet 5.5 also supports `between_tools` at low/medium/high; only Haiku 5.5 supports `disabled`, at low/medium/high |
+| `AZURE_ANTHROPIC_EFFORT` | No | Default Claude effort: `low`, `medium`, `high`, `max`; new Claude models also accept `xhigh` |
 
 See [Azure](Azure) for detailed Azure configuration.
 
@@ -117,7 +117,7 @@ See [Azure](Azure) for detailed Azure configuration.
 |---|---|---|
 | `VISION_API_PROVIDER` | No | `minimax_vl` (default, uses `MINIMAX_API_KEY`) or `openai` (requires `VISION_API_KEY`) |
 | `VISION_API_URL` | No | Override vision endpoint. Default: `https://api.minimax.io/v1/coding_plan/vlm` |
-| `VISION_MODEL` | No | Vision model. Default: `MiniMax-VL-01` |
+| `VISION_MODEL` | No | Vision model. Default: `MiniMax-VL-01` for minimax_vl; `gpt-6-luna` for openai |
 | `VISION_API_KEY` | For OpenAI vision | OpenAI API key (not needed for `minimax_vl`) |
 | `VISION_TIMEOUT_MS` | No | Per-image timeout in ms. Default: `15000`. `0` = disabled |
 | `VISION_CONCURRENCY` | No | Max parallel vision calls per request. Default: `2` |

@@ -90,7 +90,7 @@ sequenceDiagram
 
 | Model family | Image behavior |
 |---|---|
-| DeepSeek, MiniMax M2.x, MiMo text-only, GLM-5.2 | Not affected by this Cursor GPT validation path; cursorProxy vision bridge can run. |
+| DeepSeek V4 Pro, MiniMax M2.x, MiMo text-only, GLM-5.3 | Not affected by this Cursor GPT validation path; cursorProxy vision bridge can run. |
 | Kimi, MiniMax M3, MiMo multimodal, visual GLM | Not affected; images can be forwarded natively. |
 | Azure Anthropic / Claude | Not affected; uses a separate Anthropic path. |
 | `gpt-general` alias | Not affected; images reach Azure OpenAI through cursorProxy. |

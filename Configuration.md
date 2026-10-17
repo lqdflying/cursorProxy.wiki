@@ -18,7 +18,7 @@ GLM_API_KEY=sk-xxxxxxxx
 # Add to CURSORPROXY_MODELS: moonshotai/kimi-k3,deepseek/deepseek-v4-pro-0813,deepseek/deepseek-v4-flash-0731,qwen/qwen3.8-max,z-ai/glm-5.2,z-ai/glm-5.3
 
 # Expose models via GET /v1/models
-CURSORPROXY_MODELS=MiniMax-M3,deepseek-v4-flash,kimi-k3,mimo-v2.5-pro,GLM-5.2
+CURSORPROXY_MODELS=MiniMax-M3,deepseek-flash,kimi-k3,mimo-v2.6-pro,glm-5.3
 
 # Optional: global Z.AI Coding Plan endpoint
 # UPSTREAM_GLM=https://api.z.ai/api/coding/paas/v4
@@ -90,21 +90,23 @@ Authorization: Bearer <CURSORPROXY_API_KEY>
 Returns configured models with `cursorproxy/` prefix:
 
 ```json
-{"data": [{"id": "cursorproxy/MiniMax-M3"}, {"id": "cursorproxy/deepseek-v4-flash"}, ...]}
+{"data": [{"id": "cursorproxy/MiniMax-M3"}, {"id": "cursorproxy/deepseek-flash"}, ...]}
 ```
 
 ### Example Models
 
 | Provider | Model IDs |
 |---|---|
-| DeepSeek | `deepseek-v4-flash` (default), `deepseek-v4-pro` |
-| Kimi | `kimi-k3` (default/recommended), `kimi-k2.7-code` (coding), `kimi-k2.6`, `kimi-k2.5` |
-| MiniMax | `MiniMax-M3`, `MiniMax-M2.7`, `MiniMax-M2.5` |
-| MiMo | `mimo-v2.5-pro`, `mimo-v2.5`, `mimo-v2-flash`, `mimo-v2-omni` |
-| GLM | `GLM-5.2`, `glm-5.2`, `glm-5.2[1m]` |
+| DeepSeek | `deepseek-flash` (default, V4.1 Flash), `deepseek-v4-pro` |
+| Kimi | `kimi-k3` (default), `kimi-k2.7-code`, `kimi-k2.7-code-highspeed`, `kimi-k2.6` |
+| MiniMax | `MiniMax-M3` (default), `MiniMax-M3.1-Flash-Preview` (opt-in access), `MiniMax-M2.7`, `MiniMax-M2.7-highspeed` |
+| MiMo | `mimo-v2.6-pro` (default), `mimo-v2.6-flash`, `mimo-v2.6-pro-ultraspeed` |
+| GLM | `glm-5.3` (default), `glm-5.3-flash`, `glm-5.3-flashx` (standard API only) |
 | TokenRouter | `moonshotai/kimi-k3*`, `deepseek/deepseek-v4-pro*`, `deepseek/deepseek-v4-flash*`, `qwen/qwen3.8-max*`, `z-ai/glm-5.2*`, `z-ai/glm-5.3*` |
-| Azure OpenAI | `gpt-5.5`, `gpt-5.3-codex`, `o4-mini`, `gpt-general` (alias) |
-| Azure Anthropic | `claude-sonnet-4-6`, `claude-opus-4-7`, `claude-haiku-4-5` |
+| Azure OpenAI | Your deployments of `gpt-6.1-sol`, `gpt-6-astra`, `gpt-6-luna`; `gpt-general` (configured alias) |
+| Azure Anthropic | `claude-sonnet-5-5` (default), `claude-opus-5-5`, `claude-haiku-5-5`, `claude-fable-5-1` |
+| Fireworks | `fireworks/deepseek-v4p1-flash`, `fireworks/kimi-k3`, `fireworks/glm-5p3`, `fireworks/glm-5p3-flash`, `fireworks/minimax-m3` |
+| Compatible providers | Prefix the GPT-6 or new Claude IDs above with `compatible-`; old aliases remain supported. |
 
 ---
 

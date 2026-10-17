@@ -51,16 +51,19 @@ This can reduce repeated context and reasoning cost. On KV miss or missing KV ba
 | `low` | Low reasoning depth |
 | `medium` | Medium reasoning depth |
 | `high` | High reasoning depth |
-| `xhigh` | Maximum reasoning, model support varies |
+| `xhigh` | Extended reasoning, model support varies |
+| `max` | Supported for GPT-6 and GPT-5.6 Responses deployments |
 
 If unset, cursorProxy preserves the client-requested effort where applicable.
+
+GPT-6.1 Sol, GPT-6 Astra and GPT-6 Luna use this Responses route. Set the model to your actual deployment name; `gpt-general` can point to that deployment. The proxy recognizes published GPT-6 names for reasoning handling. Arbitrary deployment names cannot identify the underlying model, so use a matching model name when creating deployments that need automatic parameter handling. For recognized GPT-6 models, sampling is preserved at explicit effort `none` and removed otherwise; public OpenAI's `none` → `low` conversion is not imposed on Azure. See [Azure reasoning models](https://learn.microsoft.com/azure/foundry/openai/how-to/reasoning). Regional access and deployment availability must be checked in your Azure account.
 
 ## `cursorproxy/gpt-general` alias
 
 `gpt-general` is a stable public alias that can point to a real Azure OpenAI deployment. This lets you retarget the backend without changing every client configuration.
 
 ```env
-AZURE_OPENAI_GENERAL_ALIAS_TARGET=gpt-5.5-mini
+AZURE_OPENAI_GENERAL_ALIAS_TARGET=gpt-6.1-sol
 AZURE_OPENAI_GENERAL_REASONING_EFFORT=medium
 CURSORPROXY_MODELS=MiniMax-M3,gpt-general
 ```
@@ -85,8 +88,21 @@ When Claude adaptive thinking is enabled and KV is configured, cursorProxy can s
 
 | Variable | Values | Description |
 |---|---|---|
-| `AZURE_ANTHROPIC_THINKING` | `adaptive`, `disabled` | Default thinking mode when the request omits it. |
-| `AZURE_ANTHROPIC_EFFORT` | `low`, `medium`, `high`, `max` | Default Claude effort when the request omits it. |
+| `AZURE_ANTHROPIC_THINKING` | Model-dependent: `adaptive`, `disabled`, `between_tools` | Default when omitted; see the model restrictions below. |
+| `AZURE_ANTHROPIC_EFFORT` | `low`, `medium`, `high`, `xhigh`, `max` | Default when omitted; `xhigh` requires a new Claude model below. |
+
+The fallback model is `claude-sonnet-5-5`. Explicit older models remain available. The new models all default to adaptive thinking upstream, including when the request omits `thinking`; KV reuse also works in that case. Temperature, top-p and top-k are removed for these models, and manual thinking budgets return HTTP 400.
+
+| Model | Default effort | Thinking and tool restrictions |
+|---|---|---|
+| `claude-sonnet-5-5` | high | Always thinking; `between_tools` is supported at low/medium/high. Forced tool choices are unsupported. |
+| `claude-opus-5-5` | medium | Always adaptive; forced tool choices are unsupported. |
+| `claude-fable-5-1` | high | Always adaptive; forced tool choices are unsupported. |
+| `claude-haiku-5-5` | medium | Can disable thinking at low/medium/high; xhigh/max require adaptive thinking. Forced tool choices remain supported. |
+
+All four accept low/medium/high/xhigh/max effort. Invalid combinations return a clear HTTP 400, including a previously configured `AZURE_ANTHROPIC_THINKING=disabled` on Sonnet 5.5. Update that setting before switching. Thinking from these models is reused only with the same model, endpoint/account, system prompt and tools. Changing those settings starts a fresh thinking cache. Empty thinking blocks carrying a signature are preserved.
+
+The same model restrictions apply through the new `compatible-claude-*` aliases, with `ANTHROPICCOMPAT_THINKING_CACHE=true` required for cache reuse. Check availability in your Foundry deployment. Official migration guides: [Sonnet](https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide), [Opus](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide), [Haiku](https://platform.claude.com/docs/en/models/haiku-5-5/migration-guide), [Fable](https://platform.claude.com/docs/en/models/fable-5-1/migration-guide).
 
 ## Azure Foundry Kimi
 

@@ -7,7 +7,7 @@ cursorProxy includes two generic compatible providers:
 | `openaicompat` | OpenAI-compatible gateways and model hosts | OpenAI Chat Completions by default; optional Responses mode |
 | `anthropiccompat` | Anthropic-compatible gateways and model hosts | Anthropic Messages API |
 
-These providers are intended for endpoints that already implement a compatible API. They avoid provider-specific thinking or vision assumptions unless you explicitly opt in.
+These providers require an upstream that implements the selected API and exposes the requested model. Native OpenAI GPT-6 adjustments are endpoint-scoped; new Claude IDs use their documented Messages contract.
 
 ## OpenAI-compatible (`openaicompat`)
 
@@ -18,23 +18,26 @@ Use this for an upstream endpoint that supports OpenAI Chat Completions, or for 
 ```bash
 OPENAICOMPAT_API_KEY=sk-your-upstream-key
 UPSTREAM_OPENAICOMPAT=https://api.example.com
-OPENAICOMPAT_DEFAULT_MODEL=gpt-5.6-sol
+OPENAICOMPAT_DEFAULT_MODEL=gpt-6.1-sol
 ```
 
 ### Usage in Cursor
 
-1. Add an alias such as `compatible-gpt-5.6` or `cursor-openai-5.5` to `CURSORPROXY_MODELS`.
+1. Add `compatible-gpt-6.1-sol`, `compatible-gpt-6-astra`, or `compatible-gpt-6-luna` to `CURSORPROXY_MODELS` and select Responses mode for coding/tools.
 2. In Cursor Settings > Models, select the alias.
 3. Cursor sends requests to cursorProxy, and cursorProxy forwards the upstream model name.
 
 | Cursor model picker | Sent upstream as | Best fit |
 |---|---|---|
-| `compatible-gpt-5.6` | `gpt-5.6-sol` | Responses mode, where Cursor should treat the model as GPT-5.x and send Responses-native tools. |
+| `compatible-gpt-6.1-sol` | `gpt-6.1-sol` | Recommended coding setup: Responses mode. |
+| `compatible-gpt-6-astra` | `gpt-6-astra` | Responses mode for tools. |
+| `compatible-gpt-6-luna` | `gpt-6-luna` | Responses mode for reasoning with tools. |
+| `compatible-gpt-5.6` | `gpt-5.6-sol` | Existing alias, unchanged target. |
 | `compatible-gpt-5.5` | `gpt-5.5` | Legacy Responses-mode alias for existing deployments. |
 | `cursor-openai-5.5` | `gpt-5.5` | Chat Completions mode, where you want Cursor to use generic OpenAI-compatible tools. |
 
 > [!IMPORTANT]
-> Choose the alias to match your wire mode. `compatible-gpt-5.6` can make Cursor send Responses-native tools. `cursor-openai-5.5` avoids the `gpt-` prefix and is usually safer for pure Chat Completions gateways.
+> Choose the alias to match your wire mode. Use the GPT-6 aliases with Responses for coding/tools. Existing `compatible-gpt-5.6` deployments can also receive Responses-native tools from Cursor. `cursor-openai-5.5` remains available for existing Chat gateways.
 >
 > `compatible-gpt-5.6` is a cursorProxy alias only. It forwards `gpt-5.6-sol` to the configured upstream, so your `UPSTREAM_OPENAICOMPAT` endpoint and account must expose that model ID and support `/v1/responses`.
 
@@ -42,7 +45,7 @@ OPENAICOMPAT_DEFAULT_MODEL=gpt-5.6-sol
 
 | Method | Example |
 |---|---|
-| Model alias through unified route | `model: "compatible-gpt-5.6"` via `/v1/chat/completions` |
+| Model alias through unified route | `model: "compatible-gpt-6.1-sol"` via `/v1/chat/completions`, with Responses wire mode |
 | Provider-specific route | `POST /openaicompat/v1/chat/completions` with any model name |
 
 ### Chat Completions modes
@@ -112,7 +115,25 @@ OAI_STREAM_LIFECYCLE wire: responses status: 200 headersMs: <n> firstEventMs: <n
 
 Only `terminal: completed` is a successful stream and permits response-ID caching. Abnormal streams end with a normalized SSE error and `data: [DONE]` when the client connection remains writable, and their response IDs are not reused. `UPSTREAM_CONNECT_TIMEOUT_MS` applies only until headers arrive. `STREAM_TIMEOUT_SECONDS` is a total stream cap, not an idle timeout; Docker defaults it to `0` (disabled), while Vercel and EdgeOne have platform-safe defaults.
 
-### GPT-5.6 Sol capabilities
+### GPT-6 coding setup
+
+For the native OpenAI API, use:
+
+```env
+UPSTREAM_OPENAICOMPAT=https://api.openai.com
+OPENAICOMPAT_DEFAULT_MODEL=gpt-6.1-sol
+OPENAICOMPAT_WIRE_API=responses
+OPENAICOMPAT_REASONING_EFFORT=high
+CURSORPROXY_MODELS=compatible-gpt-6.1-sol,compatible-gpt-6-astra,compatible-gpt-6-luna
+```
+
+Configure your API key and KV backend separately. The proxy's global wire default remains Chat; changing a model does not switch the protocol. Astra and 6.1 Sol require Responses for tools. Luna supports Chat function calls with `reasoning_effort: none`; use Responses for reasoning with tools. Native requests using an unsupported Chat/tool combination return a configuration error before forwarding.
+
+On `api.openai.com`, Astra and 6.1 Sol map `none` to `low`, and GPT-6 maps `minimal` to `low`. Sampling and log-probability requests are removed unless the effective effort is explicitly `none`. Legacy `prompt_cache_retention` is migrated to `prompt_cache_options: {"ttl":"30m"}`; explicit modern options take precedence. Custom gateways retain their own effort, sampling and retention behavior. Responses usage preserves `cache_write_tokens` when supplied upstream. Opt-in prompt-cache key modes recognize GPT-6 as well as GPT-5/Codex.
+
+See the [GPT-6 migration guide](https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra#migration-quickstart) and [prompt caching guide](https://developers.openai.com/api/docs/guides/prompt-caching). Gateway access, cache billing and support for stateful follow-up requests still depend on the upstream.
+
+### Existing GPT-5.6 Sol deployments
 
 OpenAI's `gpt-5.6` model alias targets `gpt-5.6-sol`, its flagship GPT-5.6 model. Do not treat the following capabilities as interchangeable:
 
@@ -174,12 +195,12 @@ Use this for an upstream endpoint that speaks Anthropic Messages API.
 ```bash
 ANTHROPICCOMPAT_API_KEY=sk-ant-your-key
 UPSTREAM_ANTHROPICCOMPAT=https://api.anthropic.com
-ANTHROPICCOMPAT_DEFAULT_MODEL=claude-sonnet-4-6
+ANTHROPICCOMPAT_DEFAULT_MODEL=claude-sonnet-5-5
 ```
 
 ### Usage in Cursor
 
-1. Add `compatible-claude-sonnet-4-6` or `compatible-claude-opus-4-6` to `CURSORPROXY_MODELS`.
+1. Add `compatible-claude-sonnet-5-5`, `compatible-claude-opus-5-5`, `compatible-claude-haiku-5-5`, or `compatible-claude-fable-5-1` to `CURSORPROXY_MODELS`. Older aliases keep their targets.
 2. In Cursor Settings > Models, select the desired compatible model.
 3. cursorProxy forwards the corresponding Anthropic model upstream and maps responses back to OpenAI-compatible format.
 
