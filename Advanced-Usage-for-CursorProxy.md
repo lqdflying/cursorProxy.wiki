@@ -77,7 +77,7 @@ Add the following to your VS Code `settings.json`:
 | `kimi-k2.7-code` | Moonshot/Kimi | 256,000 tokens | ✅ (native) | Always-on thinking (proxy omits `thinking` param) |
 | `kimi-k2.6` | Moonshot/Kimi | 256,000 tokens | ✅ (native) | Thinking on by default |
 | `MiniMax-M2.7` | MiniMax | 196,608 tokens | ✅ (via proxy vision bridge) | — |
-| `mimo-v2.6-pro` | Xiaomi MiMo | (see upstream docs) | ✅ (via proxy vision bridge) | Thinking enabled by proxy |
+| `mimo-v2.6-pro` | Xiaomi MiMo | (see upstream docs) | ✅ (native images) | Thinking enabled by proxy |
 | `mimo-v2.6-flash` | Xiaomi MiMo | (see upstream docs) | ✅ (native multimodal) | Thinking enabled by proxy |
 | `glm-5.3` | GLM / ZHIPU AI | (see upstream docs) | ✅ (via proxy vision bridge) | Preserved thinking enabled by proxy |
 | `moonshotai/kimi-k3` | TokenRouter | 1,048,576 tokens | ✅ (native base64) | Always-on preserved thinking at `max` effort |

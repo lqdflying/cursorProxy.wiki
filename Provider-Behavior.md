@@ -9,7 +9,7 @@ Each provider has different routing, reasoning, vision, and configuration behavi
 | DeepSeek | `deepseek-flash` | Enabled | Flash native; V4 Pro bridge | `DEEPSEEK_API_KEY`, `DEEPSEEK_REASONING_EFFORT` |
 | Kimi | `kimi-k3` | Enabled | Native image/video | `KIMI_API_KEY`, `UPSTREAM_KIMI` |
 | MiniMax | `MiniMax-M3` | Enabled | M3 native; M2.x bridge | `MINIMAX_API_KEY` |
-| MiMo | `mimo-v2.6-pro` | Enabled | Flash/Pro Ultraspeed native; Pro bridge | `MIMO_API_KEY`, `UPSTREAM_MIMO` |
+| MiMo | `mimo-v2.6-pro` | Enabled | V2.6 Pro/Flash/Pro Ultraspeed native; legacy V2.5 Pro bridge | `MIMO_API_KEY`, `UPSTREAM_MIMO` |
 | GLM | `glm-5.3` | Enabled | 5.3 bridge; Flash/FlashX native | `GLM_API_KEY`, `UPSTREAM_GLM`, `GLM_REASONING_EFFORT` |
 | Fireworks AI | None | Model-dependent | GLM-5p3 bridge; multimodal models native | `FIREWORKS_API_KEY`, `FIREWORKS_GLM_REASONING_EFFORT` |
 | TokenRouter | None | Hit-only KV restore | Mixed by model | `TOKENROUTER_API_KEY`, `UPSTREAM_TOKENROUTER` |
@@ -92,7 +92,7 @@ Upstream docs: [Chat Completions API](https://platform.minimax.io/docs/api-refer
 | Feature | Detail |
 |---|---|
 | Reasoning reuse | Enabled through KV. |
-| Vision support | `mimo-v2.6-flash` and `mimo-v2.6-pro-ultraspeed` accept native images; `mimo-v2.6-pro` uses the bridge. Legacy multimodal routes remain recognized. |
+| Vision support | `mimo-v2.6-pro`, `mimo-v2.6-flash` and `mimo-v2.6-pro-ultraspeed` accept native images without a separate vision backend. Legacy `mimo-v2.5-pro` uses the bridge; legacy multimodal routes remain recognized. |
 | Default model | `mimo-v2.6-pro`; thinking is enabled by the proxy. |
 | Upstream docs | [MiMo API](https://platform.xiaomimimo.com/docs/en-US/api/chat/openai-api) |
 
@@ -110,14 +110,16 @@ One deployment uses one MiMo base URL. Run separate proxy deployments if you nee
 | Feature | Detail |
 |---|---|
 | Reasoning reuse | Enabled through KV when prior reasoning is available. |
-| Reasoning effort | Native GLM-5.3, Flash and FlashX accept `low`, `high`, `max` (default). Thinking is always on. |
+| Reasoning effort | Standard API: GLM-5.3, Flash and FlashX accept `low`, `high`, `max` (default). Coding Plan: GLM-5.3 and Flash also accept `none`, `minimal`, `medium`, `xhigh`; see mappings below. Thinking is always on. |
 | Vision support | `glm-5.3` uses the bridge; `glm-5.3-flash` and `glm-5.3-flashx` receive images directly. |
 | Default model | `glm-5.3` |
 | Default upstream | `https://open.bigmodel.cn/api/coding/paas/v4` |
 | Global endpoint | Set `UPSTREAM_GLM=https://api.z.ai/api/coding/paas/v4` |
 | Upstream docs | [Z.AI Developer Docs](https://docs.z.ai) / [ZHIPU AI Docs](https://docs.bigmodel.cn) |
 
-`GLM_REASONING_EFFORT` overrides the client effort, then the default applies. Invalid explicit native 5.3 settings return HTTP 400. GLM-5.2 and custom gateways retain the broader `max`, `xhigh`, `high`, `medium`, `low`, `minimal`, `none` behavior; pre-5.2 models have effort stripped.
+`GLM_REASONING_EFFORT` overrides the client effort, then the default applies. On both Z.AI and ZHIPU Coding Plan endpoints, GLM-5.3 and Flash map `none`/`minimal`/`low` to `low`, `medium`/`high` to `high`, and `xhigh`/`max` to `max`. The proxy forwards the chosen value for upstream mapping; `none` and `minimal` do not disable thinking. Standard API endpoints accept only `low`, `high`, and `max`. Invalid explicit values for the selected endpoint, or disabled thinking, return HTTP 400. FlashX remains unavailable on Coding Plan. See the [Z.AI thinking guide](https://docs.z.ai/guides/capabilities/thinking) and [ZHIPU thinking guide](https://docs.bigmodel.cn/cn/guide/capabilities/thinking).
+
+GLM-5.2 and custom gateways retain the broader `max`, `xhigh`, `high`, `medium`, `low`, `minimal`, `none` behavior; pre-5.2 models have effort stripped.
 
 `glm-5.3-flashx` requires the standard endpoint, such as `UPSTREAM_GLM=https://api.z.ai/api/paas/v4`; Coding Plan requests return a clear HTTP 400. `glm-5.3-flash` is available on Coding Plan. See [GLM 5.3](https://docs.z.ai/guides/llm/glm-5.3) and [Flash/FlashX](https://docs.z.ai/guides/llm/glm-5.3-flash).
 

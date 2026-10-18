@@ -25,7 +25,7 @@ User-facing reference of environment variables grouped by category.
 | `GLM_API_KEY` | For GLM | Upstream ZHIPU AI / Z.AI API key |
 | `FIREWORKS_API_KEY` | For Fireworks AI | Upstream Fireworks API key |
 | `TOKENROUTER_API_KEY` | For TokenRouter | Upstream PaleBlueDot TokenRouter API key |
-| `GLM_REASONING_EFFORT` | No | Native GLM-5.3/Flash/FlashX: `low`, `high`, `max` (default); invalid explicit settings return 400. GLM-5.2 and gateways retain their broader effort support. Pre-5.2 models strip effort. Env overrides client. |
+| `GLM_REASONING_EFFORT` | No | Native GLM-5.3/Flash/FlashX standard API: `low`, `high`, `max` (default). Coding Plan (GLM-5.3/Flash) also accepts `none`, `minimal`, `medium`, `xhigh` and maps them upstream to low/high/max; thinking stays on. Invalid explicit settings for the endpoint return 400. GLM-5.2 and gateways retain their broader effort support. Pre-5.2 models strip effort. Env overrides client. See [effort mappings](Provider-Behavior#glm-zhipu-ai--zai). |
 | `FIREWORKS_GLM_REASONING_EFFORT` | No | Fireworks-hosted GLM 5.2 reasoning effort. Effective levels are `max` (default, deep reasoning) and `high` (enhanced reasoning); `xhigh`/`low`/`medium` are accepted but collapsed upstream, and `none` disables thinking. Independent of `GLM_REASONING_EFFORT`. Overrides any client-sent value. |
 
 ---
